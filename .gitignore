@@ -1,0 +1,19 @@
+# Gradle and IDE state
+.gradle/
+.kotlin/
+.idea/
+*.iml
+build/
+local.properties
+.cxx/
+.externalNativeBuild/
+
+# Keep phone-specific credentials and binaries off GitHub.
+*.apk
+*.aab
+*.keystore
+*.jks
+keystore.properties
+signing.properties
+.env
+.DS_Store
