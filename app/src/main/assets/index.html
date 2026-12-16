@@ -1,509 +1,199 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>EnergyHub BD</title>
-<style>
-  :root {
-    --bg: #f2f7f5;
-    --surface: #ffffff;
-    --dark: #0b3b2e;
-    --primary: #0f6b4f;
-    --accent: #10b981;
-    --accent-soft: #dcfce7;
-    --warn: #d97706;
-    --warn-soft: #fef3c7;
-    --danger: #dc2626;
-    --danger-soft: #fee2e2;
-    --text: #102a23;
-    --muted: #527067;
-    --border: #d7e7e1;
-    --radius: 16px;
-    --nav-height: 76px;
-    --nav-bottom: 14px;
-  }
-  @supports (height: clamp(68px, 20vw, 92px)) {
-    :root {
-      --nav-height: clamp(68px, 20vw, 92px);
-      --nav-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-    }
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    padding-bottom: calc(var(--nav-height) + var(--nav-bottom));
-    line-height: 1.45;
-  }
-  .topbar {
-    background: linear-gradient(135deg, #092e24, #0f6b4f);
-    color: #fff;
-    padding: 16px 16px 18px;
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    box-shadow: 0 4px 16px rgba(9, 46, 36, 0.18);
-  }
-  .topbar-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .logo-badge {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: rgba(16, 185, 129, 0.2);
-    border: 1px solid rgba(110, 231, 183, 0.45);
-    display: grid;
-    place-items: center;
-    font-size: 18px;
-  }
-  .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.2px; }
-  .brand p { font-size: 11px; color: #a7f3d0; }
-  .lang-btn {
-    background: rgba(255,255,255,0.14);
-    border: 1px solid rgba(255,255,255,0.28);
-    color: #fff;
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .site-bar {
-    margin-top: 12px;
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .site-chip {
-    background: rgba(255,255,255,0.12);
-    color: #e6fff5;
-    border: 1px solid transparent;
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .site-chip.active {
-    background: #10b981;
-    color: #06281e;
-    font-weight: 700;
-  }
-
-  .container { padding: 14px; max-width: 540px; margin: 0 auto; }
-  .screen { display: none; animation: fadeIn 0.2s ease; }
-  .screen.active { display: block; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 16px;
-    margin-bottom: 12px;
-    box-shadow: 0 2px 8px rgba(15, 81, 50, 0.04);
-  }
-  .card-title {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 10px;
-  }
-  .hero-val {
-    font-size: 36px;
-    font-weight: 800;
-    color: var(--dark);
-    line-height: 1.1;
-  }
-  .hero-val span { font-size: 15px; font-weight: 600; color: var(--muted); }
-  .pill {
-    display: inline-block;
-    margin-top: 8px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-    background: var(--accent-soft);
-    color: #065f46;
-  }
-  .pill.warn { background: var(--warn-soft); color: #92400e; }
-  .pill.danger { background: var(--danger-soft); color: #991b1b; }
-
-  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-  .metric-box {
-    background: #f6fbf9;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px;
-  }
-  .metric-box .label { font-size: 11px; color: var(--muted); }
-  .metric-box .num { font-size: 17px; font-weight: 800; color: var(--dark); margin-top: 2px; }
-
-  .bar-row { margin-bottom: 10px; }
-  .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
-  .bar-track { height: 8px; background: #e5f0ec; border-radius: 999px; overflow: hidden; }
-  .bar-fill { height: 100%; background: linear-gradient(90deg, #0f6b4f, #10b981); border-radius: 999px; }
-
-  .flow-wrap { text-align: center; padding: 8px 0; }
-  .flow-svg { width: 100%; max-width: 340px; height: auto; }
-  .flow-line { stroke-dasharray: 6 6; animation: dash 1.2s linear infinite; }
-  @keyframes dash { to { stroke-dashoffset: -24; } }
-
-  .seg-tabs {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    background: #e7f1ed;
-    padding: 4px;
-    border-radius: 10px;
-    margin-bottom: 12px;
-  }
-  .seg-btn {
-    border: none;
-    background: transparent;
-    padding: 7px 0;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--muted);
-    cursor: pointer;
-  }
-  .seg-btn.active { background: #fff; color: var(--dark); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-
-  .step-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 10px;
-    border-radius: 12px;
-    background: #f7fbf9;
-    border: 1px solid var(--border);
-    margin-bottom: 8px;
-    cursor: pointer;
-  }
-  .step-item input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--primary); }
-  .step-item strong { font-size: 14px; display: block; }
-  .step-item small { font-size: 12px; color: var(--muted); }
-
-  .btn-primary {
-    width: 100%;
-    border: none;
-    background: var(--primary);
-    color: #fff;
-    padding: 13px;
-    border-radius: 12px;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-top: 6px;
-  }
-  .btn-primary:active { opacity: 0.9; }
-
-  .alert-bangla {
-    background: #fffbeb;
-    border-left: 4px solid var(--warn);
-    padding: 10px 12px;
-    border-radius: 8px;
-    font-size: 13px;
-    margin: 10px 0;
-    color: #78350f;
-  }
-
-  .slider-group { margin-bottom: 12px; }
-  .slider-group label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-  .slider-group input[type=range] { width: 100%; accent-color: var(--primary); }
-
-  .site-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .site-row:last-child { border-bottom: none; }
-
-  .bottom-nav {
-    position: fixed;
-    bottom: var(--nav-bottom);
-    left: 0;
-    right: 0;
-    margin: 0 auto;
-    width: 92%;
-    max-width: 424px;
-    height: var(--nav-height);
-    border-radius: 999px;
-    overflow: hidden;
-    background: #0f131b;
-    display: grid;
-    /* Extend the outer touch targets into the rounded ends. */
-    grid-template-columns: repeat(4, 25.8%);
-    justify-content: center;
-    z-index: 30;
-  }
-  .nav-btn {
-    border: none;
-    background: transparent;
-    color: #bec1c9;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-family: inherit;
-    font-size: 10px;
-    font-size: clamp(10px, 2.65vw, 12.2px);
-    font-weight: 400;
-    line-height: 1.3;
-    cursor: pointer;
-  }
-  .nav-btn .ico {
-    display: grid;
-    place-items: center;
-    width: calc(var(--nav-height) * 0.455);
-    height: calc(var(--nav-height) * 0.455);
-    margin-bottom: calc(var(--nav-height) * 0.04);
-    border-radius: 50%;
-  }
-  .nav-btn svg {
-    width: 67%;
-    height: 67%;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.55;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .nav-btn[aria-current="page"] { color: #f5f6fa; }
-  .nav-btn[aria-current="page"] .ico { background: #f5f6fa; color: #171923; }
-  .nav-btn:focus-visible .ico { outline: 2px solid #a7f3d0; outline-offset: 2px; }
-  .nav-btn:active .ico { transform: scale(0.94); }
-
-  .toast {
-    position: fixed;
-    bottom: calc(var(--nav-height) + var(--nav-bottom) + 10px);
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--dark);
-    color: #fff;
-    padding: 10px 16px;
-    border-radius: 999px;
-    font-size: 13px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.25s;
-    z-index: 40;
-    white-space: nowrap;
-  }
-  .toast.show { opacity: 1; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#262930">
+  <title>EnergyHub BD</title>
+  <link rel="stylesheet" href="energy.css">
+  <script src="energy.js" defer></script>
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true">
+  <symbol id="sun" viewBox="0 0 32 32">
+    <path d="M20 1v3m7-1-2 3m6 4-3 1M12 4l2 2M9 10l3 1m18 7-3-1" stroke="#ffdf15" stroke-width="1.7" stroke-linecap="round"/>
+    <circle cx="20" cy="12.5" r="6.6" fill="#ffe121"/>
+    <path d="M8 27a5.5 5.5 0 0 1-.8-10.9 7.6 7.6 0 0 1 14.9.8A5.1 5.1 0 1 1 23 27Z" fill="#fafbff"/>
+    <path d="M6 26h19" stroke="#cad1e0" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 11 5.5L12 13 1 7.5ZM1 12l3-1.5 8 4 8-4 3 1.5-11 5.5ZM1 16.5 4 15l8 4 8-4 3 1.5L12 22Z"/></symbol>
+  <symbol id="bed" viewBox="0 0 28 28"><path d="M4 14V8q0-3 3-3h14q3 0 3 3v6M3 17v6m22-6v6" stroke="currentColor" stroke-width="2.5" fill="none"/><path d="M1.5 16q0-3 3-3h19q3 0 3 3v4h-25Z" fill="currentColor"/><rect x="6.5" y="8" width="6.6" height="4" rx="1"/><rect x="15" y="8" width="6.6" height="4" rx="1"/></symbol>
+  <symbol id="sofa" viewBox="0 0 28 28"><path d="M5 11V9q0-4 4-4h10q4 0 4 4v2q-3 .5-3 4H8q0-3.5-3-4ZM2 14a2.4 2.4 0 0 1 4.8 0v2.5h14.4V14a2.4 2.4 0 1 1 4.8 0v4q0 3-3 3v2h-3v-2H8v2H5v-2q-3 0-3-3Z"/></symbol>
+  <symbol id="chair" viewBox="0 0 28 28"><rect x="7" y="2" width="14" height="13" rx="5"/><path d="M7 16h14v3H7Z"/><path d="M3 12h2v4q0 2 3 2m17-6h-2v4q0 2-3 2m-6 1v6m-6 0 6-2 6 2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="grid" viewBox="0 0 40 40"><path d="M11 36 20 3l9 33m-24-14h30M9 13h22M12 33l13-11-8-9m6 0-8 9 13 11M5 22v4m30-4v4M9 13v4m22-4v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></symbol>
+</svg>
+<main class="app">
+  <header id="masthead" class="masthead">
+    <button id="sitePicker" class="site-picker" aria-haspopup="dialog">
+      <span id="temperature">25°</span>
+      <span class="site-meta">
+        <span id="weatherDate"></span>
+        <span class="site-link"><span id="siteName">Dhaka University</span><span class="caret"></span></span>
+      </span>
+    </button>
+    <button id="langBtn" class="lang-btn" type="button">বাংলা</button>
+    <button id="weather" class="round" aria-haspopup="dialog" aria-label="Weather and site" data-label-bn="আবহাওয়া ও সাইট">
+      <svg aria-hidden="true"><use href="#sun"/></svg>
+    </button>
+  </header>
 
-<header class="topbar">
-  <div class="topbar-row">
-    <div class="brand">
-      <div class="logo-badge">⚡</div>
-      <div>
-        <h1>EnergyHub BD</h1>
-        <p id="subTitle">Smarter Energy, Greener Bangladesh</p>
-      </div>
-    </div>
-    <button class="lang-btn" id="langBtn" onclick="toggleLang()">বাংলা</button>
-  </div>
-  <div class="site-bar" id="siteBar">
-    <button class="site-chip active" onclick="selectSite(0)">Dhaka University</button>
-    <button class="site-chip" onclick="selectSite(1)">Office 04</button>
-    <button class="site-chip" onclick="selectSite(2)">Factory 02</button>
-  </div>
-</header>
-
-<main class="container">
-  <!-- TAB 1: OVERVIEW -->
   <section id="tab-overview" class="screen active">
-    <div class="card">
-      <div class="card-title" data-en="Monthly Electricity" data-bn="মাসিক বিদ্যুৎ ব্যবহার">Monthly Electricity</div>
-      <div class="hero-val"><span id="kwhVal" style="font-size:36px;color:var(--dark);font-weight:800;">8,500</span> <span>kWh</span></div>
-      <div class="pill" id="savingsBadge">15% below baseline • ৳15,000 saved</div>
-      <div class="grid-3">
-        <div class="metric-box">
-          <div class="label" data-en="Current Demand" data-bn="বর্তমান লোড">Current Demand</div>
-          <div class="num" id="demandVal">6.5 kW</div>
+    <div id="dashboard">
+      <div class="hero">
+        <div class="hero-copy">
+          <h1 id="produced">1700 kWh</h1>
+          <p data-bn="মোট উৎপাদিত বিদ্যুৎ">Total Energy Produced</p>
         </div>
-        <div class="metric-box">
-          <div class="label" data-en="Solar Output" data-bn="সোলার আউটপুট">Solar Output</div>
-          <div class="num" id="solarVal">1.2 kW</div>
-        </div>
-        <div class="metric-box">
-          <div class="label" data-en="Grid Import" data-bn="গ্রিড ইমপোর্ট">Grid Import</div>
-          <div class="num" id="gridVal">5.3 kW</div>
-        </div>
+        <img src="solar-home.svg" alt="" class="hero-home">
       </div>
+      <article class="chart-card">
+        <div class="chart-head row">
+          <div>
+            <p data-bn="প্যানেল সংখ্যা">Number of panels</p>
+            <h2 id="panelCount">04 Panels</h2>
+          </div>
+          <label class="period">
+            <select id="range" aria-label="Production period" data-label-bn="উৎপাদনের সময়সীমা">
+              <option value="day" data-bn="আজ">Today</option>
+              <option value="week" selected data-bn="এই সপ্তাহ">This Week</option>
+              <option value="month" data-bn="এই মাস">This Month</option>
+              <option value="year" data-bn="এই বছর">This Year</option>
+            </select>
+            <span class="caret"></span>
+          </label>
+        </div>
+        <div id="chart" class="chart">
+          <svg id="plot" viewBox="0 0 320 106" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="line" x1="0" x2="1" y1="0" y2=".45"><stop stop-color="#fff"/><stop offset=".57" stop-color="#fffbd0"/><stop offset="1" stop-color="#ffeb51"/></linearGradient>
+              <linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ffef6d" stop-opacity=".115"/><stop offset="1" stop-color="#ffef6d" stop-opacity="0"/></linearGradient>
+              <linearGradient id="guide" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="46" y2="104"><stop stop-color="#ffe547"/><stop offset="1" stop-color="#ffe547" stop-opacity="0"/></linearGradient>
+            </defs>
+            <path id="area" fill="url(#wash)"/>
+            <path id="curve" fill="none" stroke="url(#line)" stroke-width="1.9" stroke-linecap="round"/>
+            <path id="cursorLine" stroke="url(#guide)" stroke-width="1.5"/>
+          </svg>
+          <span id="cursor"></span><output id="reading" for="scrubber"></output>
+          <input id="scrubber" type="range" min="0" max="25" step="1" value="20" aria-label="Explore the chart" data-label-bn="গ্রাফের মান দেখুন">
+        </div>
+        <div id="ticks" class="ticks"></div>
+        <div id="metrics" class="triplet"></div>
+      </article>
+      <div class="section-title row">
+        <h2 data-bn="প্যানেল">Panels</h2>
+        <button id="allPanels" aria-expanded="false" aria-controls="panels">View All</button>
+      </div>
+      <div id="panels" class="panels"></div>
+      <article class="surface monthly">
+        <div class="row"><h2 data-bn="মাসিক বিদ্যুৎ ব্যবহার">Monthly Electricity</h2><span class="sub site-title"></span></div>
+        <strong class="big-number"><span id="kwhVal"></span> kWh</strong>
+        <p id="savingsBadge" class="accent"></p>
+        <div class="stat-line">
+          <div><small data-bn="বর্তমান লোড">Demand</small><strong id="demandVal"></strong></div>
+          <div><small data-bn="সোলার">Solar Output</small><strong id="solarVal"></strong></div>
+          <div><small data-bn="গ্রিড">Grid Import</small><strong id="gridVal"></strong></div>
+        </div>
+        <h3 data-bn="১৫% সাশ্রয়ের লক্ষ্যমাত্রা">15% savings target</h3>
+        <div id="savingRows"></div>
+      </article>
     </div>
 
-    <div class="card">
-      <div class="card-title" data-en="15% Target Savings Breakdown (1,500 kWh)" data-bn="১৫% সাশ্রয়ের লক্ষ্যমাত্রা (১,৫০০ kWh)">15% Target Savings Breakdown (1,500 kWh)</div>
-      <div class="bar-row">
-        <div class="bar-head"><span data-en="AC schedules & maintenance" data-bn="এসি শিডিউল ও মেইনটেন্যান্স">AC schedules & maintenance</span><strong>600 kWh</strong></div>
-        <div class="bar-track"><div class="bar-fill" style="width:40%"></div></div>
+    <article id="detail" hidden>
+      <div class="detail-head row">
+        <button id="back" class="round" aria-label="Back to panels" data-label-bn="প্যানেলে ফিরে যান"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        <h1 id="panelName"></h1>
+        <button id="more" class="round" aria-label="Panel options" data-label-bn="প্যানেলের অপশন" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#dots"/></svg></button>
       </div>
-      <div class="bar-row">
-        <div class="bar-head"><span data-en="After-hours lights & fans" data-bn="অফিস পরবর্তী লাইট ও ফ্যান">After-hours lights & fans</span><strong>400 kWh</strong></div>
-        <div class="bar-track"><div class="bar-fill" style="width:27%"></div></div>
+      <div class="detail-hero">
+        <strong id="panelEnergy" class="big-number"></strong>
+        <p data-bn="মোট উৎপাদিত বিদ্যুৎ">Total Energy Produced</p>
+        <div class="panel-picture"><img src="solar-panel.svg" alt=""></div>
       </div>
-      <div class="bar-row">
-        <div class="bar-head"><span data-en="Idle lab/office equipment" data-bn="অলস ল্যাব/অফিস যন্ত্রপাতি">Idle lab/office equipment</span><strong>250 kWh</strong></div>
-        <div class="bar-track"><div class="bar-fill" style="width:17%"></div></div>
-      </div>
-      <div class="bar-row">
-        <div class="bar-head"><span data-en="Other verified corrections" data-bn="অন্যান্য যাচাইকৃত সংশোধন">Other verified corrections</span><strong>250 kWh</strong></div>
-        <div class="bar-track"><div class="bar-fill" style="width:17%"></div></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 2: ENERGY FLOW -->
-  <section id="tab-flow" class="screen">
-    <div class="card">
-      <div class="card-title" data-en="Live Energy Flow" data-bn="লাইভ এনার্জি ফ্লো">Live Energy Flow</div>
-      <div class="seg-tabs">
-        <button class="seg-btn active" onclick="setPeriod(this, 1)">Day</button>
-        <button class="seg-btn" onclick="setPeriod(this, 7)">Week</button>
-        <button class="seg-btn" onclick="setPeriod(this, 30)">Month</button>
-        <button class="seg-btn" onclick="setPeriod(this, 365)">Year</button>
-      </div>
-      <div class="flow-wrap">
-        <svg class="flow-svg" viewBox="0 0 320 260" xmlns="http://www.w3.org/2000/svg">
-          <!-- Solar -->
-          <rect x="20" y="16" width="110" height="62" rx="14" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
-          <text x="75" y="40" text-anchor="middle" font-size="11" fill="#065f46" font-weight="700">SOLAR (OPT.)</text>
-          <text id="svgSolar" x="75" y="62" text-anchor="middle" font-size="18" fill="#0b3b2e" font-weight="800">1.2 kW</text>
-
-          <!-- Grid -->
-          <rect x="190" y="16" width="110" height="62" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
-          <text x="245" y="40" text-anchor="middle" font-size="11" fill="#1e40af" font-weight="700">GRID IMPORT</text>
-          <text id="svgGrid" x="245" y="62" text-anchor="middle" font-size="18" fill="#1e3a8a" font-weight="800">5.3 kW</text>
-
-          <!-- Flow lines -->
-          <line x1="75" y1="78" x2="145" y2="128" stroke="#10b981" stroke-width="3" class="flow-line"/>
-          <line x1="245" y1="78" x2="175" y2="128" stroke="#3b82f6" stroke-width="3" class="flow-line"/>
-          <line x1="160" y1="196" x2="160" y2="220" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/>
-
-          <!-- Building -->
-          <rect x="85" y="128" width="150" height="68" rx="16" fill="#0f6b4f"/>
-          <text x="160" y="154" text-anchor="middle" font-size="11" fill="#a7f3d0" font-weight="700">WHOLE BUILDING</text>
-          <text id="svgBuilding" x="160" y="180" text-anchor="middle" font-size="22" fill="#ffffff" font-weight="800">6.5 kW</text>
-
-          <!-- Battery -->
-          <rect x="95" y="218" width="130" height="34" rx="10" fill="#f1f5f9" stroke="#cbd5e1"/>
-          <text x="160" y="239" text-anchor="middle" font-size="11" fill="#475569" font-weight="700">BATTERY • 80% (OPTIONAL)</text>
+      <div class="detail-glass"><div class="stat-line" id="panelStats"></div></div>
+      <button id="statistics" aria-haspopup="dialog"><span data-bn="পরিসংখ্যান">Statistics</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8-12 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <div class="rooms">
+        <svg class="connector" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="neck" x2="0" y2="1"><stop stop-color="#f7dc48" stop-opacity=".24"/><stop offset="1" stop-color="#484847"/></linearGradient></defs>
+          <path id="stem" fill="url(#neck)"/>
         </svg>
+        <div class="room-controls" id="roomControls"></div>
+        <div class="room-label" aria-live="polite">
+          <span id="roomName"></span><strong id="roomEnergy"></strong><small id="deviceCount"></small>
+        </div>
       </div>
-      <p style="font-size:12px;color:var(--muted);text-align:center;" data-en="Works with a single certified whole-building meter; solar & battery are optional." data-bn="একটি সার্টিফাইড ভবন মিটারেই কাজ করে; সোলার ও ব্যাটারি ঐচ্ছিক।">Works with a single certified whole-building meter; solar & battery are optional.</p>
-    </div>
+      <div class="device-grid" id="devices"></div>
+    </article>
   </section>
 
-  <!-- TAB 3: ALERTS & ACTIONS -->
-  <section id="tab-alerts" class="screen">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span class="pill warn" data-en="NEEDS REVIEW" data-bn="যাচাই প্রয়োজন">NEEDS REVIEW</span>
-        <span style="font-size:12px;color:var(--muted);">18:45 BST</span>
-      </div>
-      <h2 style="font-size:18px;margin-bottom:4px;" data-en="After-hours power is high" data-bn="অফিস সময়ের পর অতিরিক্ত বিদ্যুৎ খরচ হচ্ছে">After-hours power is high</h2>
-      <p style="font-size:13px;color:var(--muted);">Actual: <strong>5.1 kW</strong> &nbsp;|&nbsp; Expected: <strong>2.0 kW</strong></p>
-
-      <div class="alert-bangla">
-        <strong>বাংলা অ্যালার্ট প্রিভিউ:</strong> "সতর্কতা! সন্ধ্যা ৬:৪৫-এ বিল্ডিংয়ে স্বাভাবিকের চেয়ে ৩.১ kW বেশি বিদ্যুৎ খরচ হচ্ছে। অনুগ্রহ করে ৩য় তলার এসি ও লাইট পরীক্ষা করুন।"
-      </div>
-
-      <label class="step-item">
-        <input type="checkbox" id="chk1" />
-        <div>
-          <strong data-en="01 Inspect" data-bn="০১ পরিদর্শন করুন">01 Inspect</strong>
-          <small data-en="Check empty classrooms, AC units, and lab equipment" data-bn="খালি ক্লাসরুম, এসি ও ল্যাব যন্ত্রপাতি পরীক্ষা করুন">Check empty classrooms, AC units, and lab equipment</small>
-        </div>
-      </label>
-      <label class="step-item">
-        <input type="checkbox" id="chk2" />
-        <div>
-          <strong data-en="02 Take action" data-bn="০২ ব্যবস্থা নিন">02 Take action</strong>
-          <small data-en="Switch off unnecessary circuits or adjust AC schedule" data-bn="অপ্রয়োজনীয় সার্কিট বন্ধ করুন বা এসি শিডিউল ঠিক করুন">Switch off unnecessary circuits or adjust AC schedule</small>
-        </div>
-      </label>
-      <label class="step-item">
-        <input type="checkbox" id="chk3" />
-        <div>
-          <strong data-en="03 Verify" data-bn="০৩ যাচাই করুন">03 Verify</strong>
-          <small data-en="Confirm load drops in next 5-minute meter reading" data-bn="পরবর্তী ৫ মিনিটের মিটার রিডিংয়ে লোড কমেছে কি না দেখুন">Confirm load drops in next 5-minute meter reading</small>
-        </div>
-      </label>
-
-      <button class="btn-primary" onclick="confirmAction()" data-en="Confirm Action & Log Savings" data-bn="অ্যাকশন নিশ্চিত করুন ও লগ সেভ করুন">Confirm Action & Log Savings</button>
-      <div id="actionLog" style="margin-top:10px;font-size:12px;color:#065f46;"></div>
+  <section class="screen" id="tab-flow">
+    <div class="page-title row"><h1 data-bn="এনার্জি ফ্লো">Energy Flow</h1><span class="demo" data-bn="ডেমো">Demo</span></div>
+    <div id="flowPeriods" class="seg-tabs">
+      <button class="seg-btn" data-days="1" aria-pressed="true" data-bn="দিন">Day</button>
+      <button class="seg-btn" data-days="7" aria-pressed="false" data-bn="সপ্তাহ">Week</button>
+      <button class="seg-btn" data-days="30" aria-pressed="false" data-bn="মাস">Month</button>
+      <button class="seg-btn" data-days="365" aria-pressed="false" data-bn="বছর">Year</button>
     </div>
+    <div class="energy-map surface">
+      <div class="sources">
+        <div class="source"><img src="solar-panel.svg" alt=""><small data-bn="সোলার আউটপুট">Solar Output</small><strong id="svgSolar"></strong></div>
+        <div class="source"><svg aria-hidden="true"><use href="#grid"/></svg><small data-bn="গ্রিড থেকে">Grid Import</small><strong id="svgGrid"></strong></div>
+      </div>
+      <svg class="flow-arcs" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true">
+        <path class="flow-line" d="M75 0v10q0 20 22 20h18q25 0 25 23v17"/>
+        <path class="flow-line" d="M225 0v10q0 20-22 20h-18q-25 0-25 23v17"/>
+      </svg>
+      <img class="map-home" src="solar-home.svg" alt="">
+      <div class="building"><small data-bn="পুরো ভবন">Whole Building</small><strong class="big-number" id="svgBuilding"></strong></div>
+      <div class="battery row"><span data-bn="ব্যাটারি">Battery</span><span class="battery-icon"></span><strong>80%</strong></div>
+    </div>
+    <p id="flowNote" class="footnote"></p>
+    <p class="footnote" data-bn="একটি ভবনের মিটারেই কাজ করে। সোলার ও ব্যাটারি ঐচ্ছিক।">Works with a single whole-building meter. Solar and battery are optional.</p>
   </section>
 
-  <!-- TAB 4: ADMIN & CALCULATOR -->
-  <section id="tab-admin" class="screen">
-    <div class="card">
-      <div class="card-title" data-en="Central Admin Portfolio" data-bn="সেন্ট্রাল অ্যাডমিন পোর্টফোলিও">Central Admin Portfolio</div>
-      <div class="grid-3" style="margin-top:0;">
-        <div class="metric-box">
-          <div class="label" data-en="Sites" data-bn="সাইট">Sites</div>
-          <div class="num">24</div>
-        </div>
-        <div class="metric-box">
-          <div class="label" data-en="Total Load" data-bn="মোট লোড">Total Load</div>
-          <div class="num">91 kW</div>
-        </div>
-        <div class="metric-box">
-          <div class="label" data-en="Open Alerts" data-bn="সক্রিয় অ্যালার্ট">Open Alerts</div>
-          <div class="num" style="color:var(--warn);">03</div>
-        </div>
+  <section class="screen" id="tab-alerts">
+    <div class="page-title row"><h1 data-bn="অ্যালার্ট ও করণীয়">Alerts &amp; Actions</h1><span class="demo" data-bn="ডেমো">Demo</span></div>
+    <article class="surface incident">
+      <div class="row"><span class="flag" data-bn="যাচাই প্রয়োজন">Needs review</span><time>18:45 BST</time></div>
+      <h2 data-bn="অফিসের পরে অতিরিক্ত বিদ্যুৎ খরচ হচ্ছে">After-hours power is high</h2>
+      <div class="stat-line">
+        <div><small data-bn="বর্তমান">Actual</small><strong id="actualPower"></strong></div>
+        <div><small data-bn="প্রত্যাশিত">Expected</small><strong id="expectedPower"></strong></div>
+        <div><small data-bn="অতিরিক্ত">Excess</small><strong id="excessPower" class="accent"></strong></div>
       </div>
-      <div style="margin-top:12px;">
-        <div class="site-row">
-          <div><strong>Campus B</strong><div style="font-size:12px;color:var(--muted);">High after-hours load</div></div>
-          <span class="pill danger" style="margin:0;">High</span>
-        </div>
-        <div class="site-row">
-          <div><strong>Office 04</strong><div style="font-size:12px;color:var(--muted);">AC running past schedule</div></div>
-          <span class="pill warn" style="margin:0;">Medium</span>
-        </div>
-        <div class="site-row">
-          <div><strong>Factory 02</strong><div style="font-size:12px;color:var(--muted);">Idle equipment suspected</div></div>
-          <span class="pill warn" style="margin:0;">Check</span>
-        </div>
+      <div class="message" lang="bn">
+        <h3>বাংলা অ্যালার্ট</h3>
+        <p id="alertMessage"></p>
       </div>
+    </article>
+    <div class="section-title row"><h2 data-bn="করণীয়">Action checklist</h2><span id="progress" class="accent"></span></div>
+    <div id="steps">
+      <label class="step-item"><input type="checkbox" id="chk1"><span><strong data-bn="পরিদর্শন করুন">Inspect</strong><small data-bn="খালি রুম, এসি ও ল্যাব পরীক্ষা করুন।">Check empty rooms, AC and lab equipment.</small></span></label>
+      <label class="step-item"><input type="checkbox" id="chk2"><span><strong data-bn="ব্যবস্থা নিন">Take action</strong><small data-bn="অব্যবহৃত যন্ত্র বন্ধ করুন বা এসির সময় ঠিক করুন।">Turn off idle devices or adjust AC times.</small></span></label>
+      <label class="step-item"><input type="checkbox" id="chk3"><span><strong data-bn="যাচাই করুন">Verify</strong><small data-bn="৫ মিনিট পর লোড কমেছে কি না দেখুন।">Check for a drop in demand after 5 minutes.</small></span></label>
     </div>
+    <button class="btn-primary" id="confirmAction" data-bn="কাজ নিশ্চিত করে লগ সেভ করুন">Confirm Action &amp; Log Savings</button>
+    <p class="footnote" id="actionLog"></p>
+  </section>
 
-    <div class="card">
-      <div class="card-title" data-en="15% Savings Estimator" data-bn="১৫% সাশ্রয় ক্যালকুলেটর">15% Savings Estimator</div>
-      <div class="slider-group">
-        <label><span data-en="Monthly Baseline (kWh)" data-bn="মাসিক ব্যবহার (kWh)">Monthly Baseline (kWh)</span><span id="baseOut">10,000 kWh</span></label>
-        <input type="range" id="baseSlider" min="2000" max="50000" step="500" value="10000" oninput="calcSavings()" />
-      </div>
-      <div class="slider-group">
-        <label><span data-en="Blended Tariff (Tk/kWh)" data-bn="বিদ্যুৎ দর (টাকা/kWh)">Blended Tariff (Tk/kWh)</span><span id="tariffOut">৳10 / kWh</span></label>
-        <input type="range" id="tariffSlider" min="6" max="18" step="1" value="10" oninput="calcSavings()" />
-      </div>
-      <div class="metric-box" style="background:#ecfdf5;border-color:#a7f3d0;">
-        <div class="label" data-en="Illustrative 15% Monthly Savings" data-bn="সম্ভাব্য ১৫% মাসিক সাশ্রয়">Illustrative 15% Monthly Savings</div>
-        <div class="num" id="calcResult" style="font-size:20px;color:#065f46;">1,500 kWh • ৳15,000 / mo</div>
-      </div>
+  <section class="screen" id="tab-admin">
+    <div class="page-title row"><h1 data-bn="সেন্ট্রাল অ্যাডমিন">Central Admin</h1><span class="demo" data-bn="ডেমো">Demo</span></div>
+    <div class="triplet admin-summary">
+      <div class="metric selected"><small data-bn="সাইট">Sites</small><strong>24</strong></div>
+      <div class="metric"><small data-bn="মোট লোড">Total Load</small><strong>91 kW</strong></div>
+      <div class="metric"><small data-bn="সক্রিয় অ্যালার্ট">Open Alerts</small><strong>03</strong></div>
     </div>
+    <div class="section-title row"><h2 data-bn="সাইটের অবস্থা">Site Portfolio</h2></div>
+    <div id="portfolio"></div>
+    <article class="surface calculator">
+      <h2 data-bn="১৫% সাশ্রয় ক্যালকুলেটর">15% Savings Estimator</h2>
+      <label class="row" for="baseSlider"><span data-bn="মাসিক ব্যবহার">Monthly baseline</span><output id="baseOut"></output></label>
+      <input type="range" id="baseSlider" min="2000" max="50000" step="500" value="10000">
+      <label class="row" for="tariffSlider"><span data-bn="বিদ্যুৎ দর">Blended tariff</span><output id="tariffOut"></output></label>
+      <input type="range" id="tariffSlider" min="6" max="18" step="1" value="10">
+      <div class="result"><small data-bn="সম্ভাব্য মাসিক সাশ্রয়">Estimated monthly savings</small><strong id="calcResult"></strong></div>
+    </article>
   </section>
 </main>
 
@@ -542,87 +232,10 @@
   </button>
 </nav>
 
-<div id="toast" class="toast"></div>
-
-<script>
-  const sites = [
-    { name: "Dhaka University", kwh: "8,500", demand: 6.5, solar: 1.2, grid: 5.3, saved: "15% below baseline • ৳15,000 saved" },
-    { name: "Office 04", kwh: "4,250", demand: 3.8, solar: 0.8, grid: 3.0, saved: "14% below baseline • ৳7,500 saved" },
-    { name: "Factory 02", kwh: "21,400", demand: 18.4, solar: 4.1, grid: 14.3, saved: "12% below baseline • ৳29,000 saved" }
-  ];
-  let currentLang = "en";
-  let currentSite = 0;
-
-  function selectSite(idx) {
-    currentSite = idx;
-    document.querySelectorAll(".site-chip").forEach((b, i) => b.classList.toggle("active", i === idx));
-    const s = sites[idx];
-    document.getElementById("kwhVal").textContent = s.kwh;
-    document.getElementById("demandVal").textContent = s.demand + " kW";
-    document.getElementById("solarVal").textContent = s.solar + " kW";
-    document.getElementById("gridVal").textContent = s.grid + " kW";
-    document.getElementById("savingsBadge").textContent = s.saved;
-    document.getElementById("svgSolar").textContent = s.solar + " kW";
-    document.getElementById("svgGrid").textContent = s.grid + " kW";
-    document.getElementById("svgBuilding").textContent = s.demand + " kW";
-  }
-
-  function switchTab(btn) {
-    const target = btn.getAttribute("aria-controls");
-    document.querySelectorAll(".screen").forEach(el => el.classList.toggle("active", el.id === target));
-    document.querySelectorAll(".nav-btn").forEach(el => el.removeAttribute("aria-current"));
-    btn.setAttribute("aria-current", "page");
-  }
-
-  function setPeriod(btn, mult) {
-    document.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    const s = sites[currentSite];
-    const unit = mult === 1 ? "kW" : "kWh";
-    const factor = mult === 1 ? 1 : mult * 14;
-    document.getElementById("svgSolar").textContent = (s.solar * factor).toFixed(mult === 1 ? 1 : 0) + " " + unit;
-    document.getElementById("svgGrid").textContent = (s.grid * factor).toFixed(mult === 1 ? 1 : 0) + " " + unit;
-    document.getElementById("svgBuilding").textContent = (s.demand * factor).toFixed(mult === 1 ? 1 : 0) + " " + unit;
-  }
-
-  function confirmAction() {
-    const done = [1,2,3].filter(i => document.getElementById("chk" + i).checked).length;
-    const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const msg = currentLang === "bn"
-      ? `অ্যাকশন লগ হয়েছে (${done}/৩ ধাপ সম্পন্ন) • ${now}`
-      : `Action logged (${done}/3 steps checked) • ${now}`;
-    document.getElementById("actionLog").textContent = "✓ " + msg;
-    localStorage.setItem("energyhub_last_action", msg);
-    showToast(msg);
-  }
-
-  function calcSavings() {
-    const base = Number(document.getElementById("baseSlider").value);
-    const tariff = Number(document.getElementById("tariffSlider").value);
-    const avoided = Math.round(base * 0.15);
-    const tk = avoided * tariff;
-    document.getElementById("baseOut").textContent = base.toLocaleString() + " kWh";
-    document.getElementById("tariffOut").textContent = "৳" + tariff + " / kWh";
-    document.getElementById("calcResult").textContent = `${avoided.toLocaleString()} kWh • ৳${tk.toLocaleString()} / mo`;
-  }
-
-  function toggleLang() {
-    currentLang = currentLang === "en" ? "bn" : "en";
-    document.getElementById("langBtn").textContent = currentLang === "en" ? "বাংলা" : "English";
-    document.querySelectorAll("[data-en]").forEach(el => {
-      el.textContent = el.getAttribute("data-" + currentLang);
-    });
-  }
-
-  function showToast(text) {
-    const t = document.getElementById("toast");
-    t.textContent = text;
-    t.classList.add("show");
-    setTimeout(() => t.classList.remove("show"), 2600);
-  }
-
-  const savedLog = localStorage.getItem("energyhub_last_action");
-  if (savedLog) document.getElementById("actionLog").textContent = "✓ " + savedLog;
-</script>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="row"><h2 id="sheetTitle"></h2><button id="dismiss" class="round" aria-label="Close" data-label-bn="বন্ধ করুন">×</button></div>
+  <div id="sheetBody"></div>
+</dialog>
+<div id="toast" role="status"></div>
 </body>
 </html>

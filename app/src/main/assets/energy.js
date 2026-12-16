@@ -1,0 +1,472 @@
+"use strict";
+
+// Sample readings are local. No weather, meter or appliance services are connected.
+const sites = [
+  { name: ["Dhaka University", "ঢাকা বিশ্ববিদ্যালয়"], kwh: 8500, demand: 6.5, solar: 1.2, grid: 5.3,
+    saved: 15000, percent: 15, temp: 25, panels: [500, 400, 500, 300], expected: 2, excess: 3.1 },
+  { name: ["Office 04", "অফিস ০৪"], kwh: 4250, demand: 3.8, solar: .8, grid: 3,
+    saved: 7500, percent: 14, temp: 26, panels: [310, 210, 380, 190], expected: 1.4, excess: 1.2 },
+  { name: ["Factory 02", "কারখানা ০২"], kwh: 21400, demand: 18.4, solar: 4.1, grid: 14.3,
+    saved: 29000, percent: 12, temp: 27, panels: [1800, 1200, 1600, 1250], expected: 6.8, excess: 4.6 }
+];
+const categories = [
+  ["AC schedules & maintenance", "এসির সময়সূচি ও রক্ষণাবেক্ষণ", 600],
+  ["After-hours lights & fans", "অফিসের পর লাইট ও ফ্যান", 400],
+  ["Idle lab and office equipment", "অব্যবহৃত ল্যাব ও অফিস সরঞ্জাম", 250],
+  ["Other verified corrections", "অন্যান্য যাচাইকৃত সংশোধন", 250]
+];
+const rooms = [
+  { icon: "bed", name: ["Bedroom", "শোবার ঘর"], devices: [
+    ["Air Conditioner", "এসি", 72], ["Ceiling Fan", "সিলিং ফ্যান", 10],
+    ["Reading Lamp", "পড়ার বাতি", 4], ["Charger", "চার্জার", 2]
+  ]},
+  { icon: "sofa", name: ["Living Room", "বসার ঘর"], devices: [
+    ["Smart TV", "স্মার্ট টিভি", 10], ["Air Conditioner", "এসি", 20],
+    ["Air Freshener", "এয়ার ফ্রেশনার", 2], ["Lamp", "বাতি", 4]
+  ]},
+  { icon: "chair", name: ["Study Room", "পড়ার ঘর"], devices: [
+    ["Computer", "কম্পিউটার", 37], ["Desk Lamp", "টেবিল ল্যাম্প", 4],
+    ["Ceiling Fan", "সিলিং ফ্যান", 16], ["Router", "রাউটার", 3]
+  ]}
+];
+const metrics = [["Capacity", "ধারণক্ষমতা"], ["Consumed", "ব্যবহার"], ["Used in battery", "ব্যাটারিতে"]];
+const periodFactor = { day: 1/7, week: 1, month: 30/7, year: 365/7 };
+const $ = id => document.getElementById(id);
+const all = selector => Array.from(document.querySelectorAll(selector));
+const t = (en, bn) => lang === "bn" ? bn : en;
+const fmt = value => value.toLocaleString(lang === "bn" ? "bn-BD" : "en-US", {maximumFractionDigits: 1});
+const energy = value => value + " kWh";
+const sum = values => values.reduce((a, b) => a + b, 0);
+const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
+const panelId = n => "PN#" + String(n + 1).padStart(2, "0");
+const read = key => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+function save(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch (_) { return false; }
+}
+
+let lang = read("eh-language") === "bn" ? "bn" : "en";
+let siteIndex = 0, panelIndex = 0, roomIndex = 1, deviceIndex = 0, metricIndex = 0;
+let expanded = false, flowDays = 1, tab = "overview", dashboardScroll = 0;
+let toastTimer, readingTimer, sheetReturnFocus;
+const site = () => sites[siteIndex];
+const siteLabel = () => t(...site().name);
+const period = () => $("range").value;
+const periodName = () => $("range").selectedOptions[0].textContent;
+const produced = n => Math.round(site().panels[n] * periodFactor[period()]);
+const dataLabels = all("[data-bn]");
+dataLabels.forEach(el => { el.dataset.en = el.textContent; });
+const accessibleLabels = all("[data-label-bn]");
+accessibleLabels.forEach(el => { el.dataset.labelEn = el.getAttribute("aria-label"); });
+
+function renderHeader() {
+  const date = new Date().toLocaleDateString(lang === "bn" ? "bn-BD" : "en-US", {month:"short", day:"numeric"});
+  $("temperature").textContent = fmt(site().temp) + "°";
+  $("weatherDate").textContent = t("Sunny / Today, ", "রৌদ্রোজ্জ্বল / আজ, ") + date + t(" · Demo"," · ডেমো");
+  $("siteName").textContent = siteLabel();
+  all(".site-title").forEach(el => { el.textContent = siteLabel(); });
+  $("langBtn").textContent = t("বাংলা", "English");
+}
+function translate() {
+  document.documentElement.lang = lang;
+  dataLabels.forEach(el => { el.textContent = el.dataset[lang]; });
+  accessibleLabels.forEach(el => el.setAttribute("aria-label", t(el.dataset.labelEn, el.dataset.labelBn)));
+  renderAll();
+}
+$("langBtn").onclick = () => {
+  lang = t("bn", "en");
+  save("eh-language", lang);
+  translate();
+};
+
+function selectSite(n) {
+  if (siteIndex === n) return;
+  siteIndex = n;
+  panelIndex = 0;
+  roomIndex = 1;
+  expanded = false;
+  $("panels").scrollLeft = 0;
+  all("#steps input").forEach(box => { box.checked = false; });
+  renderAll();
+}
+
+function renderSavings() {
+  const s = site();
+  $("kwhVal").textContent = fmt(s.kwh);
+  $("savingsBadge").textContent = t(
+    `${s.percent}% below baseline • ৳${fmt(s.saved)} saved`,
+    `বেসলাইনের চেয়ে ${fmt(s.percent)}% কম • ৳${fmt(s.saved)} সাশ্রয়`
+  );
+  $("demandVal").textContent = s.demand + " kW";
+  $("solarVal").textContent = s.solar + " kW";
+  $("gridVal").textContent = s.grid + " kW";
+  const target = Math.round(s.kwh / (1 - s.percent/100) * .15);
+  let remainder = target;
+  $("savingRows").innerHTML = categories.map(([en,bn,weight],i) => {
+    const value = i === categories.length-1 ? remainder : Math.round(target * weight / 1500);
+    remainder -= value;
+    return `<div class="saving-row"><div class="row"><span>${t(en,bn)}</span><strong>${fmt(value)} kWh</strong></div>
+      <div class="track"><i style="width:${100 * weight / 1500}%"></i></div></div>`;
+  }).join("");
+}
+
+// Allocate the panel's consumption across every room. Rounding the running
+// total keeps the three rooms and the individual device readings consistent.
+function panelData() {
+  const capacity = produced(panelIndex);
+  const consumed = Math.round(capacity * [.368, .44, .32, .51][panelIndex]);
+  const battery = Math.round(capacity * [.056, .08, .12, .07][panelIndex]);
+  const weight = sum(rooms.map(room => sum(room.devices.map(device => device[2]))));
+  let cumulative = 0;
+  const devices = rooms.map(room => room.devices.map(device => {
+    const previous = Math.round(consumed * cumulative / weight);
+    cumulative += device[2];
+    return Math.round(consumed * cumulative / weight) - previous;
+  }));
+  return {values:[capacity, consumed, battery], devices};
+}
+
+function renderOverview() {
+  $("produced").textContent = energy(sum(site().panels.map((_,i) => produced(i))));
+  const count = site().panels.length.toLocaleString(t("en-US","bn-BD"), {minimumIntegerDigits: 2});
+  $("panelCount").textContent = count + t(" Panels","টি প্যানেল");
+  $("metrics").innerHTML = panelData().values.map((value,i) =>
+    `<button class="metric" aria-pressed="${i === metricIndex}" data-metric="${i}">
+      <small>${t(...metrics[i])}</small><strong>${energy(value)}</strong>
+    </button>`
+  ).join("");
+  renderPanels();
+  drawChart();
+}
+
+function renderPanels() {
+  const row = $("panels");
+  row.classList.toggle("expanded", expanded);
+  $("allPanels").textContent = expanded ? t("Show Less","কম দেখুন") : t("View All","সব দেখুন");
+  $("allPanels").setAttribute("aria-expanded", String(expanded));
+  row.innerHTML = site().panels.map((_,i) =>
+    `<button class="panel-card${i === panelIndex ? ' selected' : ''}" data-panel="${i}" aria-label="${panelId(i)} · ${energy(produced(i))}">
+      <span class="panel-id">${panelId(i)}</span>
+      <svg class="layer-icon" aria-hidden="true"><use href="#layers"/></svg>
+      <span class="panel-badge"><svg aria-hidden="true" viewBox="0 0 12 12"><path d="M7 0 1 7h4l-1 5 7-7H7Z"/></svg>${[60,52,73,48][i]}%</span>
+      <strong>${energy(produced(i))}</strong>
+      <small>${t("Energy Produced","উৎপাদিত বিদ্যুৎ")}</small>
+    </button>`
+  ).join("");
+  if (!expanded) {
+    const active = row.children[panelIndex];
+    if (active.offsetLeft < row.scrollLeft) {
+      row.scrollLeft = active.offsetLeft;
+    } else if (active.offsetLeft + active.offsetWidth > row.scrollLeft + row.clientWidth) {
+      row.scrollLeft = active.offsetLeft + active.offsetWidth - row.clientWidth;
+    }
+  }
+}
+$("range").onchange = renderOverview;
+$("metrics").onclick = event => {
+  const button = event.target.closest("[data-metric]");
+  if (!button) return;
+  metricIndex = Number(button.dataset.metric);
+  all("#metrics button").forEach(el => el.setAttribute("aria-pressed", String(button === el)));
+  drawChart();
+};
+$("allPanels").onclick = () => { expanded = !expanded; renderPanels(); };
+$("panels").onclick = event => {
+  const button = event.target.closest("[data-panel]");
+  if (!button) return;
+  panelIndex = Number(button.dataset.panel);
+  dashboardScroll = window.scrollY;
+  roomIndex = 1;
+  deviceIndex = 0;
+  navigate("panel");
+};
+
+// Daily profiles sample 10:00–12:30. Longer ranges use dates or month names.
+const profile = [52,39,50,33,36,61,53,45,59,44,35,40,79,80,61,78,67,47,50,68,54,59,62,38,36,53];
+let series = [];
+function tick(i) {
+  if (period() === "month") return String(i+1).padStart(2,"0");
+  if (period() === "year") {
+    const month = Math.floor(i * 11 / 25);
+    return new Date(2026,month,1).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-US",{month:"short"});
+  }
+  const mins = 600 + 6*i;
+  return Math.floor(mins/60) + ":" + String(mins%60).padStart(2,"0");
+}
+function drawChart() {
+  const phase = metricIndex * 5 + panelIndex*3 + siteIndex + ["week","day","month","year"].indexOf(period())*2;
+  const total = panelData().values[metricIndex];
+  series = profile.map((_,i) => {
+    const n = profile[(i+phase)%profile.length];
+    return {x: i*320/25, y: 100 - n, value: Math.round(total*n/100)};
+  });
+  let path = `M0 ${series[0].y}`;
+  for (let i=1; i<series.length; i++) {
+    const a=series[i-1], b=series[i], prev=series[i-2] || a, next=series[i+1] || b;
+    path += ` C${a.x+4.26} ${a.y+(b.y-prev.y)/6} ${b.x-4.26} ${b.y-(next.y-a.y)/6} ${b.x} ${b.y}`;
+  }
+  $("curve").setAttribute("d", path);
+  $("area").setAttribute("d", path + " L320 106H0Z");
+  $("ticks").innerHTML = [0,5,10,15,20,25].map(i => `<span>${tick(i)}</span>`).join("");
+  $("chart").classList.remove("show-reading");
+  markReading();
+}
+function markReading() {
+  const i = Number($("scrubber").value);
+  const {x,y,value} = series[i];
+  const xPct = x/3.2;
+  $("cursor").style.left = xPct + "%";
+  $("cursor").style.top = (100*y/106) + "%";
+  $("cursorLine").setAttribute("d", `M${x} ${y}V103`);
+  $("reading").textContent = tick(i) + " · " + energy(value);
+  $("scrubber").setAttribute("aria-valuetext", t(...metrics[metricIndex]) + " " + $("reading").textContent);
+  $("reading").style.left = Math.max(24,Math.min(76,xPct))+"%";
+}
+$("scrubber").oninput = () => {
+  markReading();
+  $("chart").classList.add("show-reading");
+  clearTimeout(readingTimer);
+  readingTimer = setTimeout(() => $("chart").classList.remove("show-reading"), 2200);
+};
+
+// Panel detail and room breakdown
+function statLine(values) {
+  return values.map((value,i) => `<div><small>${t(...metrics[i])}</small><strong>${energy(value)}</strong></div>`).join("");
+}
+function renderPanel() {
+  const data = panelData();
+  $("panelName").textContent = panelId(panelIndex);
+  $("panelEnergy").textContent = energy(produced(panelIndex));
+  $("panelStats").innerHTML = statLine(data.values);
+  $("roomControls").innerHTML = rooms.map((room,i) =>
+    `<button class="room-btn" data-room="${i}" aria-label="${t(...room.name)}" aria-pressed="${i===roomIndex}">${icon(room.icon)}</button>`
+  ).join("");
+  renderRoom();
+}
+function renderRoom() {
+  const room = rooms[roomIndex], values = panelData().devices[roomIndex];
+  const x = [60,150,240][roomIndex];
+  $("stem").setAttribute("d", `M${x-14} 5 C${x-5} 35 ${x-10} 45 100 69 Q89 74 90 90 H210 Q211 74 200 69 C${x+10} 45 ${x+5} 35 ${x+14} 5Z`);
+  $("roomName").textContent = t(...room.name);
+  $("roomEnergy").textContent = energy(sum(values));
+  $("deviceCount").textContent = t(values.length + " devices", fmt(values.length) + "টি ডিভাইস");
+  $("devices").innerHTML = room.devices.map(([en,bn],i) =>
+    `<button class="device" data-device="${i}" aria-haspopup="dialog" aria-pressed="${i===deviceIndex}">
+      <span class="row">${t(en,bn)}${icon("dots")}</span>
+      <strong>${energy(values[i])}</strong><small>${t("Energy Used","ব্যবহৃত বিদ্যুৎ")}</small>
+    </button>`
+  ).join("");
+}
+$("roomControls").onclick = event => {
+  const button = event.target.closest("[data-room]");
+  if (!button) return;
+  roomIndex = Number(button.dataset.room);
+  deviceIndex = 0;
+  all(".room-btn").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
+  renderRoom();
+};
+$("devices").onclick = event => {
+  const button = event.target.closest("[data-device]");
+  if (!button) return;
+  deviceIndex = Number(button.dataset.device);
+  all(".device").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
+  navigate("device");
+};
+
+// The day view shows the demo meter's instantaneous readings. Longer periods
+// retain the previous projection of 14 operating hours per day.
+function renderFlow() {
+  function value(power) {
+    return flowDays === 1 ? power.toFixed(1) + " kW" : energy(Math.round(power*14*flowDays));
+  }
+  $("svgSolar").textContent = value(site().solar);
+  $("svgGrid").textContent = value(site().grid);
+  $("svgBuilding").textContent = value(site().demand);
+  $("flowNote").textContent = flowDays === 1 ?
+    t("Instantaneous power • Demo meter", "বর্তমান লোড • ডেমো মিটার") :
+    t("Estimated from 14 operating hours per day.", "প্রতিদিন ১৪ ঘণ্টা ব্যবহারের ভিত্তিতে আনুমানিক হিসাব।");
+}
+$("flowPeriods").onclick = event => {
+  const button = event.target.closest(".seg-btn");
+  if (!button) return;
+  flowDays = Number(button.dataset.days);
+  all(".seg-btn").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
+  renderFlow();
+};
+
+function actionKey() {
+  return siteIndex === 0 ? "energyhub_last_action" : "energyhub_last_action_" + siteIndex;
+}
+function checked() { return all("#steps input:checked").length; }
+function renderIncident() {
+  const {expected, excess} = site();
+  const power = value => value.toFixed(1) + " kW";
+  $("actualPower").textContent = power(expected + excess);
+  $("expectedPower").textContent = power(expected);
+  $("excessPower").textContent = power(excess);
+  const extra = excess.toLocaleString("bn-BD");
+  $("alertMessage").textContent = "সন্ধ্যা ৬:৪৫-এ ভবনে স্বাভাবিকের চেয়ে " + extra +
+    " kW বেশি বিদ্যুৎ খরচ হচ্ছে। " + reports[siteIndex].action[1];
+}
+function renderSteps() {
+  $("progress").textContent = fmt(checked()) + " / " + fmt(3);
+  const saved = read(actionKey());
+  $("actionLog").textContent = saved ? "✓ " + saved : "";
+}
+$("steps").onchange = renderSteps;
+$("confirmAction").onclick = () => {
+  const now = new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+  const message = t(`Action logged (${checked()}/3 steps) · ${now}`, `লগ সেভ হয়েছে (${fmt(checked())}/৩ ধাপ) · ${now}`);
+  const saved = save(actionKey(),message);
+  renderSteps();
+  $("toast").textContent = saved ? message : t("Could not save the log.", "লগ সেভ করা যায়নি।");
+  $("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2600);
+};
+
+function calcSavings() {
+  const baseline = Number($("baseSlider").value);
+  const tariff = Number($("tariffSlider").value);
+  const saved = Math.round(baseline * .15);
+  $("baseOut").textContent = fmt(baseline) + " kWh";
+  $("tariffOut").textContent = "৳" + fmt(tariff) + " / kWh";
+  $("calcResult").textContent = fmt(saved) + " kWh • ৳" + fmt(saved * tariff) + t(" / mo"," / মাস");
+  all(".calculator input").forEach(el => el.style.setProperty("--value", (el.value-el.min)*100/(el.max-el.min) + "%"));
+}
+$("baseSlider").oninput = $("tariffSlider").oninput = calcSavings;
+const reports = [
+  { name:["Campus B", "ক্যাম্পাস বি"], issue:["High after-hours load","অফিসের পরও বেশি লোড"], level:["High","জরুরি"], action:["Inspect AC and lights on the third floor.","৩য় তলার এসি ও লাইট পরীক্ষা করুন।"] },
+  { name:sites[1].name, issue:["AC running past schedule","নির্ধারিত সময়ের পরও এসি চলছে"], level:["Medium","মাঝারি"], action:["Compare the AC timer with the last shift.","শেষ শিফটের সময়ের সঙ্গে এসির টাইমার মিলিয়ে দেখুন।"] },
+  { name:sites[2].name, issue:["Idle equipment suspected","অব্যবহৃত যন্ত্র চালু থাকতে পারে"], level:["Check","যাচাই করুন"], action:["Check the standby load of idle machines.","অব্যবহৃত যন্ত্রের স্ট্যান্ডবাই লোড পরীক্ষা করুন।"] }
+];
+function renderAdmin() {
+  $("portfolio").innerHTML = reports.map((report,i) =>
+    `<button class="site-row" data-report="${i}" aria-haspopup="dialog">
+     <span><strong>${t(...report.name)}</strong><small>${t(...report.issue)}</small></span>
+     <span class="flag">${t(...report.level)}</span></button>`
+  ).join("");
+  calcSavings();
+}
+$("portfolio").onclick = event => {
+  const button = event.target.closest("[data-report]");
+  if (button) navigate("report", Number(button.dataset.report));
+};
+
+function renderAll() {
+  renderHeader();
+  renderOverview();
+  renderSavings();
+  renderFlow();
+  renderIncident();
+  renderSteps();
+  renderAdmin();
+  if (!$("detail").hidden) renderPanel();
+}
+
+// Detail pages and sheets use WebView history so Android Back and the on-screen
+// back buttons pop the same layer. Switching primary tabs does not pile up entries.
+function showSheet(view, index) {
+  const data = panelData();
+  const info = (label,value) => `<div class="sheet-info"><span>${label}</span><strong>${value}</strong></div>`;
+  let title, body;
+  if (view === "sites") {
+    title = t("Choose a site", "সাইট বেছে নিন");
+    body = sites.map((item,i) =>
+      `<button class="choice" data-site="${i}" aria-pressed="${i===siteIndex}">${t(...item.name)}
+      <span>${fmt(item.temp)}°C ${i===siteIndex ? "✓" : ""}</span></button>`
+    ).join("") + `<p>${t("EnergyHub BD uses sample weather, energy and device readings. No live meter is connected.",
+      "EnergyHub BD-তে আবহাওয়া, বিদ্যুৎ ও ডিভাইসের নমুনা তথ্য দেখানো হচ্ছে। লাইভ মিটার সংযুক্ত নেই।")}</p>`;
+  } else if (view === "options") {
+    title = t("Choose a panel", "প্যানেল বেছে নিন");
+    body = site().panels.map((_,i) =>
+      `<button class="choice" data-choose="${i}" aria-pressed="${i===panelIndex}">${panelId(i)}
+       <span>${energy(produced(i))} ${i===panelIndex ? "✓" : ""}</span></button>`
+    ).join("");
+  } else if (view === "statistics") {
+    title = panelId(panelIndex) + " · " + periodName();
+    body = `<div class="stat-line">${statLine(data.values)}</div><h3>${t("Room consumption","রুমভিত্তিক ব্যবহার")}</h3>` +
+      rooms.map((room,i) => info(t(...room.name),energy(sum(data.devices[i])))).join("") +
+      info(t("Total consumed","মোট ব্যবহার"), energy(data.values[1])) +
+      `<p>${t("Illustrative solar and device data for ","সোলার ও ডিভাইসের নমুনা তথ্য • ")}${siteLabel()}</p>`;
+  } else if (view === "device") {
+    const room = rooms[roomIndex], values=data.devices[roomIndex], value=values[deviceIndex];
+    title = t(...room.devices[deviceIndex]);
+    body = `<strong class="big-number">${energy(value)}</strong>` +
+      info(t("Room","রুম"), t(...room.name)) + info(t("Period","সময়সীমা"),periodName()) +
+      info(t("Share of room usage","রুমের মোট ব্যবহারের অংশ"),fmt(100*value/Math.max(1,sum(values))) + "%") +
+      info(t("Panel","প্যানেল"),panelId(panelIndex));
+  } else if (view === "report") {
+    const report = reports[index];
+    title = t(...report.name);
+    body = info(t(...report.issue),t(...report.level)) + `<p>${t(...report.action)}</p>`;
+  } else return;
+  $("sheetTitle").textContent = title;
+  $("sheetBody").innerHTML = body;
+  sheetReturnFocus = document.activeElement;
+  document.body.classList.add("modal-open");
+  $("sheet").showModal();
+}
+function setTab() {
+  all(".screen").forEach(section => section.classList.toggle("active", section.id === "tab-" + tab));
+  all(".nav-btn").forEach(button => {
+    if (button.getAttribute("aria-controls") === "tab-" + tab) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  $("toast").classList.remove("show");
+}
+function switchTab(btn) {
+  tab = btn.getAttribute("aria-controls").slice(4);
+  if (!$("detail").hidden) {
+    history.back();
+    return;
+  }
+  setTab();
+  window.scrollTo(0,0);
+}
+function renderRoute() {
+  const state = history.state || {view:"root"};
+  if ($("sheet").open) {
+    $("sheet").close();
+    document.body.classList.remove("modal-open");
+    if (sheetReturnFocus && sheetReturnFocus.isConnected) sheetReturnFocus.focus({preventScroll:true});
+  }
+  if (state.view !== "root" && state.view !== "panel") {
+    showSheet(state.view, state.index);
+    return;
+  }
+  const detail = state.view === "panel";
+  const changed = detail === $("detail").hidden;
+  if (detail) tab = "overview";
+  setTab();
+  $("masthead").hidden = $("dashboard").hidden = detail;
+  $("detail").hidden = !detail;
+  if (detail) renderPanel();
+  else if (changed) renderOverview();
+  if (changed) window.scrollTo(0,!detail && tab === "overview" ? dashboardScroll : 0);
+}
+function navigate(view,index) {
+  history.pushState({view,index}, "", "#" + view);
+  renderRoute();
+}
+$("sheetBody").onclick = event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  if (button.hasAttribute("data-site")) selectSite(Number(button.dataset.site));
+  if (button.hasAttribute("data-choose")) {
+    panelIndex = Number(button.dataset.choose);
+    deviceIndex = 0;
+  }
+  history.back();
+};
+$("sitePicker").onclick = $("weather").onclick = () => navigate("sites");
+$("statistics").onclick = () => navigate("statistics");
+$("more").onclick = () => navigate("options");
+$("dismiss").onclick = $("back").onclick = () => history.back();
+$("sheet").addEventListener("cancel", e => { e.preventDefault(); history.back(); });
+$("sheet").addEventListener("click", e => {
+  if (e.target === $("sheet") && e.clientY < $("sheet").getBoundingClientRect().top) history.back();
+});
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+window.addEventListener("popstate", renderRoute);
+translate();
+renderRoute();

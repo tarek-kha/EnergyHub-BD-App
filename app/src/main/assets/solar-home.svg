@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 264">
+  <defs>
+    <linearGradient id="wall"><stop stop-color="#b0a496"/><stop offset=".29" stop-color="#eaddc8"/><stop offset=".56" stop-color="#9c8f82"/><stop offset="1" stop-color="#47505e"/></linearGradient>
+    <linearGradient id="shade" x2="0" y2="1"><stop stop-color="#705e50"/><stop offset=".5" stop-color="#f0e5cd"/><stop offset="1" stop-color="#827567"/></linearGradient>
+    <linearGradient id="side"><stop stop-color="#263342"/><stop offset=".7" stop-color="#111b29"/><stop offset="1" stop-color="#253044"/></linearGradient>
+    <linearGradient id="metal"><stop stop-color="#a8a9a9"/><stop offset=".4" stop-color="#676a74"/><stop offset="1" stop-color="#242d36"/></linearGradient>
+    <linearGradient id="sky" x2=".94" y2=".4"><stop stop-color="#4f7496"/><stop offset=".42" stop-color="#29557a"/><stop offset=".78" stop-color="#496f98"/><stop offset="1" stop-color="#23415d"/></linearGradient>
+    <linearGradient id="glint" x2="0" y2="1"><stop stop-color="#ddeef9" stop-opacity=".52"/><stop offset=".6" stop-color="#a8caea" stop-opacity=".08"/><stop offset="1" stop-opacity=".19"/></linearGradient>
+    <linearGradient id="window" x2="0" y2="1"><stop stop-color="#967869"/><stop offset=".24" stop-color="#e9ccae"/><stop offset=".65" stop-color="#ffe5c6"/><stop offset="1" stop-color="#655b57"/></linearGradient>
+    <radialGradient id="light"><stop stop-color="#fff8e3"/><stop offset=".7" stop-color="#ffebcf"/><stop offset="1" stop-color="#b29b87"/></radialGradient>
+    <pattern id="timber" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M1 0V7" stroke="#f4e6d6" stroke-opacity=".2" stroke-width="1.5"/><path d="M5 0V7" stroke="#19181b" stroke-opacity=".32"/></pattern>
+    <pattern id="cells" patternUnits="userSpaceOnUse" width="10" height="16"><path fill="none" stroke="#dce6ed" stroke-opacity=".45" stroke-width=".65" d="M0 16V0H10M5 0V16"/><path stroke="#041529" stroke-opacity=".65" stroke-width=".65" d="M1 0V16M0 1H10"/></pattern>
+    <clipPath id="roof"><path d="m148 13 207 36 112 111-190-17Z"/></clipPath>
+  </defs>
+  <!-- A glazed front gable and a shaded timber return. -->
+  <path fill="url(#side)" d="m265 136 194 18v90l-194 18Z"/>
+  <path fill="url(#timber)" opacity=".45" d="m265 136 194 18v90l-194 18Z"/>
+  <path d="M276 160l179 9v69l-179 12Z" fill="#101a28"/>
+  <path d="M288 162l157 8v63l-157 12Z" fill="url(#metal)" opacity=".48"/>
+  <path fill="#141f30" d="m292 228 35-64 23 1-4 72Zm61-18 68-43 22 2v60l-90 8Z" opacity=".65"/>
+  <path fill="none" stroke="#0b1119" stroke-width="7" d="M286 160v85m25-85v83m24-82v80m23-77v76m22-76v75m20-74v72m19-70v68m18-67v66"/>
+  <path d="M32 151 140 16l138 131v114H32Z" fill="url(#wall)"/>
+  <path fill="url(#timber)" d="m32 151 108-135 138 131v114H32Z"/>
+  <path d="m52 146 87-107 104 107Z" fill="url(#shade)"/>
+  <path d="m76 140 62-82 83 82Z" fill="url(#light)"/>
+  <path d="M80 138v-6l58-77 81 85M106 98v45m28-79v80m29-63v63m29-35v35m-84-46h69" fill="none" stroke="#504749" stroke-width="4"/>
+  <path d="M63 123h174v18H56Z" fill="#fcf1dc" opacity=".76"/>
+  <path d="M73 119h158M74 139h166" stroke="#fff7e9" stroke-width="2"/>
+  <path d="M89 121v20m38-20v20m54-20v20m37-20v20" stroke="#615248" stroke-opacity=".6" stroke-width="2"/>
+  <path d="M39 154h227v104H39Z" fill="#3d4143"/>
+  <path d="M43 158h217v79H43Z" fill="url(#window)"/>
+  <path d="M45 160h68v76H45Z" fill="url(#light)"/>
+  <path d="M114 158h42v99h-42Z" fill="#111a28"/>
+  <path d="M119 166h28v85h-28Z" fill="url(#side)"/>
+  <path d="M165 158h93v77h-93Z" fill="url(#window)"/>
+  <path d="m51 164 13 0 37 68H78Zm122 1h29l46 61h-25Z" fill="#fff" opacity=".13"/>
+  <path d="M43 205h69m46-1h106" stroke="#694f45" stroke-width="2"/>
+  <path d="M52 157v96m29-96v95m28-94v95m47-94v96m20-96v91m32-91v92m30-92v92m26-92v96" fill="none" stroke="#28252a" stroke-width="5"/>
+  <path d="M40 220h71v33H40Zm120-18h100v48H160Z" fill="#192335" opacity=".64"/>
+  <path d="M36 154h237v22l-237-9Z" fill="#18141d" opacity=".38"/>
+  <path d="M344 35h14v30h-14Z" fill="#788796"/><path d="M357 35h8v35h-8Z" fill="#213140"/><path d="m341 33 21-1 6 4-24 1Z" fill="#536378"/>
+  <!-- Perspective solar laminate with silver rails. -->
+  <path d="M133 5 362 45l114 111-3 12-202-13L130 15Z" fill="#152533"/>
+  <g clip-path="url(#roof)">
+    <path d="M132 10 377 46l104 115-232-13Z" fill="url(#sky)"/>
+    <g transform="matrix(1 .14 .97 1 122 5)">
+      <path fill="url(#cells)" d="M-10 0h300v146H-10Z"/>
+      <path stroke="#142435" stroke-width="5" d="M34 0v143M94 0v143m60-143v143m60-143v143"/>
+      <path stroke="#97b3c7" stroke-width="1.6" d="M37 0v143M97 0v143m60-143v143m60-143v143"/>
+      <path d="M0 0h250v120H0Z" fill="url(#glint)"/>
+    </g>
+    <path d="M153 15 351 49M275 139l184 17" stroke="#536d8d" stroke-width="5"/>
+  </g>
+  <path d="M10 154 135 5l145 144-16 5L135 28 32 153Z" fill="#12141b"/>
+  <path d="M9 148 135 0l151 150-11 4L135 14 21 151Z" fill="url(#metal)"/>
+  <path d="M135 2 285 150l189 10" fill="none" stroke="#8494a5" stroke-width="2"/>
+  <path d="M6 146h276l190 12v10l-193-9H6Z" fill="url(#metal)"/>
+  <path d="M6 146h276" stroke="#e6d6ca" stroke-width="3"/>
+  <path d="M6 157h270l192 9" fill="none" stroke="#25252d" stroke-width="4"/>
+  <path d="M7 249h264l192-8v17H7Z" fill="#1a2029"/>
+</svg>
