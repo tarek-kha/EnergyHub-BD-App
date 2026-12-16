@@ -3,4 +3,6 @@
     <color name="brand_primary">#FFDF12</color>
     <color name="brand_accent">#FFF063</color>
     <color name="surface_bg">#1A1C20</color>
+    <color name="status_light">#F5F7FB</color>
+    <color name="surface_light">#E9EEF5</color>
 </resources>

@@ -2,11 +2,11 @@
 
 // Sample readings are local. No weather, meter or appliance services are connected.
 const sites = [
-  { name: ["Dhaka University", "ঢাকা বিশ্ববিদ্যালয়"], kwh: 8500, demand: 6.5, solar: 1.2, grid: 5.3,
+  { icon: "university", name: ["Dhaka University", "ঢাকা বিশ্ববিদ্যালয়"], kwh: 8500, demand: 6.5, solar: 1.2, grid: 5.3,
     saved: 15000, percent: 15, temp: 25, panels: [500, 400, 500, 300], expected: 2, excess: 3.1 },
-  { name: ["Office 04", "অফিস ০৪"], kwh: 4250, demand: 3.8, solar: .8, grid: 3,
+  { icon: "office", name: ["Office 04", "অফিস ০৪"], kwh: 4250, demand: 3.8, solar: .8, grid: 3,
     saved: 7500, percent: 14, temp: 26, panels: [310, 210, 380, 190], expected: 1.4, excess: 1.2 },
-  { name: ["Factory 02", "কারখানা ০২"], kwh: 21400, demand: 18.4, solar: 4.1, grid: 14.3,
+  { icon: "factory", name: ["Factory 02", "কারখানা ০২"], kwh: 21400, demand: 18.4, solar: 4.1, grid: 14.3,
     saved: 29000, percent: 12, temp: 27, panels: [1800, 1200, 1600, 1250], expected: 6.8, excess: 4.6 }
 ];
 const categories = [
@@ -31,10 +31,14 @@ const rooms = [
 ];
 const metrics = [["Capacity", "ধারণক্ষমতা"], ["Consumed", "ব্যবহার"], ["Used in battery", "ব্যাটারিতে"]];
 const periodFactor = { day: 1/7, week: 1, month: 30/7, year: 365/7 };
+const periods = {
+  day: ["Today","আজ"], week: ["This Week","এই সপ্তাহ"],
+  month: ["This Month","এই মাস"], year: ["This Year","এই বছর"]
+};
 const $ = id => document.getElementById(id);
 const all = selector => Array.from(document.querySelectorAll(selector));
-const t = (en, bn) => lang === "bn" ? bn : en;
-const fmt = value => value.toLocaleString(lang === "bn" ? "bn-BD" : "en-US", {maximumFractionDigits: 1});
+const t = (en, bn) => prefs.language === "bn" ? bn : en;
+const fmt = value => value.toLocaleString(t("en-US","bn-BD"), {maximumFractionDigits: 1});
 const energy = value => value + " kWh";
 const sum = values => values.reduce((a, b) => a + b, 0);
 const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
@@ -44,14 +48,24 @@ function save(key, value) {
   try { localStorage.setItem(key, value); return true; } catch (_) { return false; }
 }
 
-let lang = read("eh-language") === "bn" ? "bn" : "en";
-let siteIndex = 0, panelIndex = 0, roomIndex = 1, deviceIndex = 0, metricIndex = 0;
+const storedTheme = read("eh-theme");
+const prefs = {
+  theme: ["system", "light", "dark"].includes(storedTheme) ? storedTheme : "dark",
+  language: read("eh-language") === "bn" ? "bn" : "en",
+  unit: read("eh-unit") === "F" ? "F" : "C",
+  rememberSite: read("eh-rememberSite") === "true",
+  reduceMotion: read("eh-reduceMotion") === "true"
+};
+const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+const storedSite = Number(read("eh-site"));
+let siteIndex = prefs.rememberSite && sites[storedSite] ? storedSite : 0;
+let panelIndex = 0, roomIndex = 1, deviceIndex = 0, metricIndex = 0;
 let expanded = false, flowDays = 1, tab = "overview", dashboardScroll = 0;
 let toastTimer, readingTimer, sheetReturnFocus;
 const site = () => sites[siteIndex];
 const siteLabel = () => t(...site().name);
 const period = () => $("range").value;
-const periodName = () => $("range").selectedOptions[0].textContent;
+const periodName = () => t(...periods[period()]);
 const produced = n => Math.round(site().panels[n] * periodFactor[period()]);
 const dataLabels = all("[data-bn]");
 dataLabels.forEach(el => { el.dataset.en = el.textContent; });
@@ -59,28 +73,64 @@ const accessibleLabels = all("[data-label-bn]");
 accessibleLabels.forEach(el => { el.dataset.labelEn = el.getAttribute("aria-label"); });
 
 function renderHeader() {
-  const date = new Date().toLocaleDateString(lang === "bn" ? "bn-BD" : "en-US", {month:"short", day:"numeric"});
-  $("temperature").textContent = fmt(site().temp) + "°";
+  const date = new Date().toLocaleDateString(t("en-US","bn-BD"), {month:"short", day:"numeric"});
+  const temp = site().temp;
+  $("temperature").textContent = prefs.unit === "F" ? fmt(Math.round(temp * 1.8 + 32)) + "°F" : fmt(temp) + "°";
   $("weatherDate").textContent = t("Sunny / Today, ", "রৌদ্রোজ্জ্বল / আজ, ") + date + t(" · Demo"," · ডেমো");
   $("siteName").textContent = siteLabel();
   all(".site-title").forEach(el => { el.textContent = siteLabel(); });
-  $("langBtn").textContent = t("বাংলা", "English");
 }
 function translate() {
-  document.documentElement.lang = lang;
-  dataLabels.forEach(el => { el.textContent = el.dataset[lang]; });
+  document.documentElement.lang = prefs.language;
+  dataLabels.forEach(el => { el.textContent = el.dataset[prefs.language]; });
   accessibleLabels.forEach(el => el.setAttribute("aria-label", t(el.dataset.labelEn, el.dataset.labelBn)));
+  if (!$("settingsPanel").hidden) $("sheetTitle").textContent = $("settingsButton").getAttribute("aria-label");
   renderAll();
 }
-$("langBtn").onclick = () => {
-  lang = t("bn", "en");
-  save("eh-language", lang);
-  translate();
+
+function applyTheme() {
+  const light = prefs.theme === "system" ? !systemTheme.matches : prefs.theme === "light";
+  document.documentElement.dataset.theme = light ? "light" : "dark";
+  document.querySelector('meta[name="theme-color"]').content = light ? "#f5f7fb" : "#262930";
+  if (window.EnergyHubAppearance) window.EnergyHubAppearance.setLightBars(light);
+}
+if (systemTheme.addEventListener) systemTheme.addEventListener("change", applyTheme);
+else systemTheme.addListener(applyTheme);
+
+function syncSettings() {
+  all("[data-pref]").forEach(group => {
+    const selected = prefs[group.dataset.pref];
+    group.querySelectorAll("button").forEach(el => el.setAttribute("aria-pressed", String(el.value === selected)));
+  });
+  $("rememberSite").checked = prefs.rememberSite;
+  $("reduceMotion").checked = prefs.reduceMotion;
+  document.documentElement.classList.toggle("reduce-motion", prefs.reduceMotion);
+}
+$("settingsPanel").onclick = e => {
+  const button = e.target.closest("[data-pref] button");
+  if (!button) return;
+  const key = button.parentElement.dataset.pref;
+  if (prefs[key] === button.value) return;
+  prefs[key] = button.value;
+  save("eh-" + key, button.value);
+  syncSettings();
+  if (key === "theme") applyTheme();
+  if (key === "language") translate();
+  if (key === "unit") renderHeader();
+};
+$("settingsPanel").onchange = e => {
+  const {id, checked} = e.target;
+  if (id !== "rememberSite" && id !== "reduceMotion") return;
+  prefs[id] = checked;
+  save("eh-" + id, String(checked));
+  if (id === "rememberSite") save("eh-site", checked ? String(siteIndex) : "0");
+  syncSettings();
 };
 
 function selectSite(n) {
   if (siteIndex === n) return;
   siteIndex = n;
+  if (prefs.rememberSite) save("eh-site", String(n));
   panelIndex = 0;
   roomIndex = 1;
   expanded = false;
@@ -126,6 +176,8 @@ function panelData() {
 }
 
 function renderOverview() {
+  $("periodName").textContent = periodName();
+  $("range").setAttribute("aria-label", t("Production period, ", "উৎপাদনের সময়সীমা, ") + periodName());
   $("produced").textContent = energy(sum(site().panels.map((_,i) => produced(i))));
   const count = site().panels.length.toLocaleString(t("en-US","bn-BD"), {minimumIntegerDigits: 2});
   $("panelCount").textContent = count + t(" Panels","টি প্যানেল");
@@ -161,7 +213,6 @@ function renderPanels() {
     }
   }
 }
-$("range").onchange = renderOverview;
 $("metrics").onclick = event => {
   const button = event.target.closest("[data-metric]");
   if (!button) return;
@@ -187,7 +238,7 @@ function tick(i) {
   if (period() === "month") return String(i+1).padStart(2,"0");
   if (period() === "year") {
     const month = Math.floor(i * 11 / 25);
-    return new Date(2026,month,1).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-US",{month:"short"});
+    return new Date(2026,month,1).toLocaleDateString(t("en-US","bn-BD"),{month:"short"});
   }
   const mins = 600 + 6*i;
   return Math.floor(mins/60) + ":" + String(mins%60).padStart(2,"0");
@@ -365,17 +416,35 @@ function renderAll() {
 
 // Detail pages and sheets use WebView history so Android Back and the on-screen
 // back buttons pop the same layer. Switching primary tabs does not pile up entries.
+let pickerAnchor = null;
+function placePicker() {
+  if (!pickerAnchor) return;
+  const sheet = $("sheet");
+  const rect = pickerAnchor.parentElement.getBoundingClientRect();
+  const limit = window.innerHeight - sheet.offsetHeight - 8;
+  const y = rect.bottom + 8 <= limit ? rect.bottom + 8 : rect.top - sheet.offsetHeight - 8;
+  sheet.style.top = Math.max(8, Math.min(y, limit)) + "px";
+}
+window.addEventListener("resize", placePicker);
+
 function showSheet(view, index) {
   const data = panelData();
   const info = (label,value) => `<div class="sheet-info"><span>${label}</span><strong>${value}</strong></div>`;
-  let title, body;
+  let title, body = "";
   if (view === "sites") {
+    pickerAnchor = $("sitePicker");
     title = t("Choose a site", "সাইট বেছে নিন");
     body = sites.map((item,i) =>
-      `<button class="choice" data-site="${i}" aria-pressed="${i===siteIndex}">${t(...item.name)}
-      <span>${fmt(item.temp)}°C ${i===siteIndex ? "✓" : ""}</span></button>`
-    ).join("") + `<p>${t("EnergyHub BD uses sample weather, energy and device readings. No live meter is connected.",
-      "EnergyHub BD-তে আবহাওয়া, বিদ্যুৎ ও ডিভাইসের নমুনা তথ্য দেখানো হচ্ছে। লাইভ মিটার সংযুক্ত নেই।")}</p>`;
+      `<button data-site="${i}" aria-pressed="${i===siteIndex}">${icon(item.icon)}${t(...item.name)}</button>`
+    ).join("");
+  } else if (view === "periods") {
+    pickerAnchor = $("range");
+    title = t("Production period", "উৎপাদনের সময়সীমা");
+    body = Object.keys(periods).map(key =>
+      `<button data-period="${key}" aria-pressed="${key===period()}">${t(...periods[key])}</button>`
+    ).join("");
+  } else if (view === "settings") {
+    title = $("settingsButton").getAttribute("aria-label");
   } else if (view === "options") {
     title = t("Choose a panel", "প্যানেল বেছে নিন");
     body = site().panels.map((_,i) =>
@@ -401,10 +470,20 @@ function showSheet(view, index) {
     body = info(t(...report.issue),t(...report.level)) + `<p>${t(...report.action)}</p>`;
   } else return;
   $("sheetTitle").textContent = title;
+  $("settingsPanel").hidden = view !== "settings";
+  $("sheetBody").hidden = view === "settings";
+  $("sheet").classList.toggle("picker", Boolean(pickerAnchor));
+  $("sheetBody").classList.toggle("segments", Boolean(pickerAnchor));
   $("sheetBody").innerHTML = body;
-  sheetReturnFocus = document.activeElement;
+  sheetReturnFocus = pickerAnchor || document.activeElement;
   document.body.classList.add("modal-open");
   $("sheet").showModal();
+  $("sheet").scrollTop = 0;
+  if (pickerAnchor) {
+    pickerAnchor.setAttribute("aria-expanded", "true");
+    placePicker();
+    $("sheetBody").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  }
 }
 function setTab() {
   all(".screen").forEach(section => section.classList.toggle("active", section.id === "tab-" + tab));
@@ -427,6 +506,11 @@ function renderRoute() {
   const state = history.state || {view:"root"};
   if ($("sheet").open) {
     $("sheet").close();
+    if (pickerAnchor) {
+      pickerAnchor.setAttribute("aria-expanded", "false");
+      pickerAnchor = null;
+      $("sheet").style.removeProperty("top");
+    }
     document.body.classList.remove("modal-open");
     if (sheetReturnFocus && sheetReturnFocus.isConnected) sheetReturnFocus.focus({preventScroll:true});
   }
@@ -452,21 +536,34 @@ $("sheetBody").onclick = event => {
   const button = event.target.closest("button");
   if (!button) return;
   if (button.hasAttribute("data-site")) selectSite(Number(button.dataset.site));
+  if (button.hasAttribute("data-period")) {
+    $("range").value = button.dataset.period;
+    renderOverview();
+  }
   if (button.hasAttribute("data-choose")) {
     panelIndex = Number(button.dataset.choose);
     deviceIndex = 0;
   }
   history.back();
 };
-$("sitePicker").onclick = $("weather").onclick = () => navigate("sites");
+$("sitePicker").onclick = () => navigate("sites");
+$("range").onclick = () => navigate("periods");
+$("settingsButton").onclick = () => navigate("settings");
 $("statistics").onclick = () => navigate("statistics");
 $("more").onclick = () => navigate("options");
 $("dismiss").onclick = $("back").onclick = () => history.back();
 $("sheet").addEventListener("cancel", e => { e.preventDefault(); history.back(); });
 $("sheet").addEventListener("click", e => {
-  if (e.target === $("sheet") && e.clientY < $("sheet").getBoundingClientRect().top) history.back();
+  if (e.target !== $("sheet")) return;
+  const box = $("sheet").getBoundingClientRect();
+  if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) history.back();
 });
+// Keep text inert on a long press without cancelling scrolling or range input.
+document.addEventListener("selectstart", e => e.preventDefault());
+document.addEventListener("contextmenu", e => e.preventDefault());
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 window.addEventListener("popstate", renderRoute);
+applyTheme();
+syncSettings();
 translate();
 renderRoute();

@@ -10,11 +10,15 @@
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true">
-  <symbol id="sun" viewBox="0 0 32 32">
-    <path d="M20 1v3m7-1-2 3m6 4-3 1M12 4l2 2M9 10l3 1m18 7-3-1" stroke="#ffdf15" stroke-width="1.7" stroke-linecap="round"/>
-    <circle cx="20" cy="12.5" r="6.6" fill="#ffe121"/>
-    <path d="M8 27a5.5 5.5 0 0 1-.8-10.9 7.6 7.6 0 0 1 14.9.8A5.1 5.1 0 1 1 23 27Z" fill="#fafbff"/>
-    <path d="M6 26h19" stroke="#cad1e0" stroke-width="1.8" stroke-linecap="round"/>
+  <symbol id="university" viewBox="0 0 24 24">
+    <path d="M2 8 12 2l10 6v2H2ZM4 10v9m4-9v9m8-9v9m4-9v9M2 19h20v3H2Z"/>
+    <circle cx="12" cy="6.7" r=".7"/>
+  </symbol>
+  <symbol id="office" viewBox="0 0 24 24">
+    <path d="M2 22h20M3 22V2h12v20m0-14 6 2v12M7 6h1m3 0h1M7 10h1m3 0h1M7 14h1m3 0h1m-5 8v-4h4v4m7-9v1m0 3v1"/>
+  </symbol>
+  <symbol id="factory" viewBox="0 0 24 24">
+    <path d="m2 22 1-19h4l.5 10L15 8v5l7-5v14ZM3 7h4M6 17h2m3 0h2m3 0h2"/>
   </symbol>
   <symbol id="layers" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 11 5.5L12 13 1 7.5ZM1 12l3-1.5 8 4 8-4 3 1.5-11 5.5ZM1 16.5 4 15l8 4 8-4 3 1.5L12 22Z"/></symbol>
   <symbol id="bed" viewBox="0 0 28 28"><path d="M4 14V8q0-3 3-3h14q3 0 3 3v6M3 17v6m22-6v6" stroke="currentColor" stroke-width="2.5" fill="none"/><path d="M1.5 16q0-3 3-3h19q3 0 3 3v4h-25Z" fill="currentColor"/><rect x="6.5" y="8" width="6.6" height="4" rx="1"/><rect x="15" y="8" width="6.6" height="4" rx="1"/></symbol>
@@ -26,16 +30,15 @@
 </svg>
 <main class="app">
   <header id="masthead" class="masthead">
-    <button id="sitePicker" class="site-picker" aria-haspopup="dialog">
+    <button id="sitePicker" class="site-picker" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false">
       <span id="temperature">25°</span>
       <span class="site-meta">
         <span id="weatherDate"></span>
         <span class="site-link"><span id="siteName">Dhaka University</span><span class="caret"></span></span>
       </span>
     </button>
-    <button id="langBtn" class="lang-btn" type="button">বাংলা</button>
-    <button id="weather" class="round" aria-haspopup="dialog" aria-label="Weather and site" data-label-bn="আবহাওয়া ও সাইট">
-      <svg aria-hidden="true"><use href="#sun"/></svg>
+    <button id="settingsButton" class="round" aria-haspopup="dialog" aria-controls="sheet" aria-label="Settings" data-label-bn="সেটিংস">
+      <svg aria-hidden="true" class="outline" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
     </button>
   </header>
 
@@ -54,15 +57,9 @@
             <p data-bn="প্যানেল সংখ্যা">Number of panels</p>
             <h2 id="panelCount">04 Panels</h2>
           </div>
-          <label class="period">
-            <select id="range" aria-label="Production period" data-label-bn="উৎপাদনের সময়সীমা">
-              <option value="day" data-bn="আজ">Today</option>
-              <option value="week" selected data-bn="এই সপ্তাহ">This Week</option>
-              <option value="month" data-bn="এই মাস">This Month</option>
-              <option value="year" data-bn="এই বছর">This Year</option>
-            </select>
-            <span class="caret"></span>
-          </label>
+          <button class="period" id="range" value="week" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false">
+            <span id="periodName">This Week</span><span class="caret"></span>
+          </button>
         </div>
         <div id="chart" class="chart">
           <svg id="plot" viewBox="0 0 320 106" preserveAspectRatio="none" aria-hidden="true">
@@ -233,8 +230,36 @@
 </nav>
 
 <dialog id="sheet" aria-labelledby="sheetTitle">
-  <div class="row"><h2 id="sheetTitle"></h2><button id="dismiss" class="round" aria-label="Close" data-label-bn="বন্ধ করুন">×</button></div>
+  <div class="row sheet-head"><h2 id="sheetTitle"></h2><button id="dismiss" class="round" aria-label="Close" data-label-bn="বন্ধ করুন">×</button></div>
   <div id="sheetBody"></div>
+  <section id="settingsPanel" hidden>
+    <h3 id="themeLabel" data-bn="থিম">Theme</h3>
+    <div class="segments" role="group" aria-labelledby="themeLabel" data-pref="theme">
+      <button value="system"><svg class="outline" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-4 0h8"/></svg><span data-bn="সিস্টেম">System</span></button>
+      <button value="dark"><svg class="outline" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9.3 9.3 0 0 1 10 3 9.3 9.3 0 1 0 21 14Z"/></svg><span data-bn="ডার্ক">Dark</span></button>
+      <button value="light"><svg class="outline" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><span data-bn="লাইট">Light</span></button>
+    </div>
+    <h3 id="languageLabel" data-bn="ভাষা">Language</h3>
+    <div class="segments" role="group" aria-labelledby="languageLabel" data-pref="language">
+      <button value="en" lang="en">English</button>
+      <button value="bn" lang="bn">বাংলা</button>
+    </div>
+    <div class="row setting">
+      <h3 id="unitLabel" data-bn="তাপমাত্রার একক">Temperature unit</h3>
+      <div class="segments" role="group" aria-labelledby="unitLabel" data-pref="unit">
+        <button value="C">°C</button><button value="F">°F</button>
+      </div>
+    </div>
+    <label class="row setting" for="rememberSite">
+      <span data-bn="শেষ সাইট মনে রাখুন">Remember last site</span>
+      <input type="checkbox" role="switch" id="rememberSite">
+    </label>
+    <label class="row setting" for="reduceMotion">
+      <span data-bn="অ্যানিমেশন কমান">Reduce motion</span>
+      <input type="checkbox" role="switch" id="reduceMotion">
+    </label>
+    <p data-bn="EnergyHub BD-তে আবহাওয়া, বিদ্যুৎ ও ডিভাইসের নমুনা তথ্য দেখানো হচ্ছে। লাইভ মিটার সংযুক্ত নেই।">EnergyHub BD uses sample weather, energy and device readings. No live meter is connected.</p>
+  </section>
 </dialog>
 <div id="toast" role="status"></div>
 </body>
