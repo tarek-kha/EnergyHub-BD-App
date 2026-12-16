@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#262930">
   <title>EnergyHub BD</title>
   <link rel="stylesheet" href="energy.css">
+  <script src="motion.js" defer></script>
   <script src="energy.js" defer></script>
 </head>
 <body>
@@ -38,7 +39,7 @@
       </span>
     </button>
     <button id="settingsButton" class="round" aria-haspopup="dialog" aria-controls="sheet" aria-label="Settings" data-label-bn="সেটিংস">
-      <svg aria-hidden="true" class="outline" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      <svg aria-hidden="true" class="outline" viewBox="0 0 24 24"><path d="M3 6L21 6M3 12L21 12M3 18L21 18"/></svg>
     </button>
   </header>
 
@@ -229,6 +230,7 @@
   </button>
 </nav>
 
+<div id="shade" aria-hidden="true"></div>
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <div class="row sheet-head"><h2 id="sheetTitle"></h2><button id="dismiss" class="round" aria-label="Close" data-label-bn="বন্ধ করুন">×</button></div>
   <div id="sheetBody"></div>

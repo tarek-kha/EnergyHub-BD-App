@@ -73,7 +73,11 @@ svg { display: block; fill: currentColor; }
   fill: none; stroke: currentColor; stroke-width: 1.8;
   stroke-linecap: round; stroke-linejoin: round;
 }
-[hidden], .screen:not(.active) { display: none !important; }
+[hidden], .screen:not(.active):not(.leaving) { display: none !important; }
+.screen.leaving {
+  pointer-events: none; position: fixed; width: 91%; max-width: 456px;
+  left: 0; right: 0; margin: auto;
+}
 .symbols { position: absolute; overflow: hidden; }
 h1,h2,h3,strong { font-weight: 550; line-height: 1.26; }
 h1 { font-size: 24px; letter-spacing: -.55px; }
@@ -206,7 +210,7 @@ small { display: block; }
 .room-btn {
   display: grid; place-items: center; background: #fff; color: #16171b;
   width: calc(var(--u) * 13); height: calc(var(--u) * 13); border-radius: 50%;
-  transform: translateY(20%); transition: transform .2s ease;
+  transform: translateY(20%);
 }
 .room-btn svg { height: 43%; width: 43%; }
 .room-btn[aria-pressed="true"] { background: var(--accent); transform: translateY(0); box-shadow: 0 0 0 4px #ffffff0c,0 0 25px #ffe42615; }
@@ -303,7 +307,18 @@ dialog {
   position: fixed; bottom: 0; top: auto; margin: 0 auto; width: 100%; max-width: 496px; max-height: 84vh;
   overscroll-behavior: contain; overflow: auto;
 }
-dialog::backdrop { background: #05070b99; }
+/* A separate scrim can fade out after Android Back closes the native dialog. */
+#shade {
+  position: fixed; top: 0; bottom: 0; left: 0; right: 0;
+  z-index: 35; background: #05070b; opacity: 0;
+  visibility: hidden; pointer-events: none;
+  transition: opacity .2s ease, visibility 0s .2s;
+}
+.modal-open #shade { opacity: .6; visibility: visible; transition-delay: 0s; }
+.modal-open.picking #shade { opacity: .22; }
+dialog { transform-origin: center bottom; }
+dialog::backdrop { background: transparent; }
+dialog.closing { display: block; pointer-events: none; z-index: 36; }
 body.modal-open { overflow: hidden; }
 #dismiss { font-size: 25px; line-height: 1; }
 #sheetTitle { font-size: 20px; }
@@ -324,7 +339,6 @@ dialog.picker {
   border: 0; border-radius: 999px; background: var(--picker); overflow: visible;
   box-shadow: 0 10px 28px var(--shadow), inset 0 0 0 1px var(--line);
 }
-dialog.picker::backdrop { background: #08102238; }
 .picker .sheet-head { display: none; }
 .segments {
   display: flex; align-items: stretch; background: var(--track);
@@ -481,13 +495,6 @@ label.setting { cursor: pointer; }
   .device strong { margin-top: 4px; }
   .device-grid { margin-top: 10px; gap: 6px; }
 }
-.reduce-motion .flow-line { animation: none; }
-.reduce-motion .room-btn, .reduce-motion #toast { transition: none; }
-@media (prefers-reduced-motion: reduce) {
-  .flow-line { animation: none; }
-  .room-btn, #toast { transition: none; }
-}
-
 /* Keep the floating tab bar independent from the dashboard styling. */
   .bottom-nav {
     position: fixed;
@@ -543,4 +550,60 @@ label.setting { cursor: pointer; }
   .nav-btn[aria-current="page"] { color: #f5f6fa; }
   .nav-btn[aria-current="page"] .ico { background: #f5f6fa; color: #171923; }
   .nav-btn:focus-visible .ico { outline: 2px solid #a7f3d0; outline-offset: 2px; }
-  .nav-btn:active .ico { transform: scale(0.94); }
+  .nav-btn:active svg { transform: scale(0.9); }
+
+/* During a switch only the travelling highlight is painted. Controls stay in
+   place, with their normal selected backgrounds as the no-motion fallback. */
+.segments, .seg-tabs { position: relative; isolation: isolate; }
+.glider {
+  position: absolute; z-index: -1; pointer-events: none;
+  border-radius: 999px; background: var(--accent);
+  box-shadow: inset 0 0 0 1px #fff6, 0 2px 8px #0002;
+}
+.bottom-nav .glider {
+  background: #f5f6fa;
+  box-shadow: inset 0 0 0 1px #ffffff6b, inset 0 2px 6px #ffffff40, 0 2px 7px #0003;
+}
+.gliding .nav-btn .ico, .gliding .seg-btn, .gliding.segments button {
+  background: transparent; box-shadow: none;
+}
+.gliding .nav-btn .ico { color: #f5f6fa; mix-blend-mode: difference; }
+.gliding.segments button[aria-pressed="true"], .gliding .seg-btn[aria-pressed="true"] {
+  transition: color .07s .13s;
+}
+.picker .gliding.segments button[aria-pressed="true"] { transition: color .05s .07s; }
+
+/* SVG paths have the same commands for each state. Interpolating them keeps
+   the graph, guide dot and room connector together without JS frame loops. */
+:root { --ease: cubic-bezier(.2,.76,.22,1); --spring: cubic-bezier(.23,.88,.28,1.16); }
+#curve, #area, #cursorLine, #stem { transition: d .36s var(--ease); }
+#cursor { transition: top .36s var(--ease); }
+.chart.show-reading #cursor, .chart.show-reading #cursorLine,
+.chart.show-reading #curve, .chart.show-reading #area { transition: none; }
+#reading { transition: opacity .14s; }
+.nav-btn, .segments button, .seg-btn, .site-link, .period { transition: color .14s; }
+.nav-btn svg, .round, .panel-card, .device, .site-row, .btn-primary {
+  transition: transform .23s var(--spring), opacity .15s;
+}
+.round:active, .panel-card:active, .device:active, .site-row:active, .btn-primary:active {
+  transform: scale(.96);
+}
+.caret, #settingsButton svg { transition: transform .32s var(--spring); }
+#settingsButton[aria-expanded="true"] svg { transform: rotate(90deg); }
+#settingsButton path { transition: d .25s var(--ease); }
+#settingsButton[aria-expanded="true"] path { d: path("M5 5L19 19M12 12L12 12M5 19L19 5"); }
+#metrics .metric, .room-btn, .setting input, .setting input::before, .step-item input {
+  transition: background-color .22s, transform .32s var(--spring), box-shadow .25s;
+}
+#metrics .metric:active { transform: scale(.94); }
+.step-item input:checked::before { animation: check-in .24s var(--spring); }
+@keyframes check-in { from { transform: rotate(45deg) scale(.2); } }
+dialog, .segments { transition: background-color .23s, color .2s; }
+.setting { transition: border-color .23s; }
+
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation: none !important; transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

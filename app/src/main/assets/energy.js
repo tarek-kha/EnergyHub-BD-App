@@ -104,13 +104,15 @@ function syncSettings() {
   });
   $("rememberSite").checked = prefs.rememberSite;
   $("reduceMotion").checked = prefs.reduceMotion;
-  document.documentElement.classList.toggle("reduce-motion", prefs.reduceMotion);
+  motion.reduce(prefs.reduceMotion);
 }
 $("settingsPanel").onclick = e => {
   const button = e.target.closest("[data-pref] button");
   if (!button) return;
   const key = button.parentElement.dataset.pref;
   if (prefs[key] === button.value) return;
+  const previous = button.parentElement.querySelector('[aria-pressed="true"]');
+  motion.glide(button.parentElement, previous, button);
   prefs[key] = button.value;
   save("eh-" + key, button.value);
   syncSettings();
@@ -137,6 +139,8 @@ function selectSite(n) {
   $("panels").scrollLeft = 0;
   all("#steps input").forEach(box => { box.checked = false; });
   renderAll();
+  motion.reveal($("sitePicker"));
+  motion.reveal($("tab-" + tab));
 }
 
 function renderSavings() {
@@ -215,12 +219,17 @@ function renderPanels() {
 }
 $("metrics").onclick = event => {
   const button = event.target.closest("[data-metric]");
-  if (!button) return;
+  if (!button || metricIndex === Number(button.dataset.metric)) return;
   metricIndex = Number(button.dataset.metric);
   all("#metrics button").forEach(el => el.setAttribute("aria-pressed", String(button === el)));
   drawChart();
 };
-$("allPanels").onclick = () => { expanded = !expanded; renderPanels(); };
+$("allPanels").onclick = () => {
+  expanded = !expanded;
+  renderPanels();
+  motion.reveal($("panels"), 0, expanded ? -9 : 9);
+  motion.reveal(document.querySelector(".monthly"), 0, expanded ? -12 : 12);
+};
 $("panels").onclick = event => {
   const button = event.target.closest("[data-panel]");
   if (!button) return;
@@ -309,11 +318,15 @@ function renderRoom() {
 }
 $("roomControls").onclick = event => {
   const button = event.target.closest("[data-room]");
-  if (!button) return;
+  if (!button || roomIndex === Number(button.dataset.room)) return;
+  const direction = Math.sign(Number(button.dataset.room) - roomIndex);
   roomIndex = Number(button.dataset.room);
   deviceIndex = 0;
   all(".room-btn").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
   renderRoom();
+  motion.reveal($("roomName"), direction * 6, 0);
+  motion.reveal($("roomEnergy"), direction * 6, 0);
+  motion.reveal($("devices"), direction * 12, 0);
 };
 $("devices").onclick = event => {
   const button = event.target.closest("[data-device]");
@@ -338,10 +351,13 @@ function renderFlow() {
 }
 $("flowPeriods").onclick = event => {
   const button = event.target.closest(".seg-btn");
-  if (!button) return;
+  if (!button || flowDays === Number(button.dataset.days)) return;
+  const previous = $("flowPeriods").querySelector('[aria-pressed="true"]');
+  motion.glide($("flowPeriods"), previous, button);
   flowDays = Number(button.dataset.days);
   all(".seg-btn").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
   renderFlow();
+  ["svgSolar","svgGrid","svgBuilding","flowNote"].forEach(id => motion.reveal($(id)));
 };
 
 function actionKey() {
@@ -363,7 +379,7 @@ function renderSteps() {
   const saved = read(actionKey());
   $("actionLog").textContent = saved ? "✓ " + saved : "";
 }
-$("steps").onchange = renderSteps;
+$("steps").onchange = () => { renderSteps(); motion.reveal($("progress")); };
 $("confirmAction").onclick = () => {
   const now = new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
   const message = t(`Action logged (${checked()}/3 steps) · ${now}`, `লগ সেভ হয়েছে (${fmt(checked())}/৩ ধাপ) · ${now}`);
@@ -424,10 +440,17 @@ function placePicker() {
   const limit = window.innerHeight - sheet.offsetHeight - 8;
   const y = rect.bottom + 8 <= limit ? rect.bottom + 8 : rect.top - sheet.offsetHeight - 8;
   sheet.style.top = Math.max(8, Math.min(y, limit)) + "px";
+  const anchor = pickerAnchor.getBoundingClientRect();
+  const x = anchor.left + anchor.width / 2 - sheet.offsetLeft;
+  sheet.style.transformOrigin = x + "px " + (y < rect.top ? "bottom" : "top");
 }
 window.addEventListener("resize", placePicker);
 
 function showSheet(view, index) {
+  motion.stop($("sheet"));
+  all("#sheet .glider").forEach(motion.stop);
+  $("sheet").style.removeProperty("top");
+  $("sheet").style.removeProperty("transform-origin");
   const data = panelData();
   const info = (label,value) => `<div class="sheet-info"><span>${label}</span><strong>${value}</strong></div>`;
   let title, body = "";
@@ -477,6 +500,8 @@ function showSheet(view, index) {
   $("sheetBody").innerHTML = body;
   sheetReturnFocus = pickerAnchor || document.activeElement;
   document.body.classList.add("modal-open");
+  document.body.classList.toggle("picking", Boolean(pickerAnchor));
+  $("settingsButton").setAttribute("aria-expanded", String(view === "settings"));
   $("sheet").showModal();
   $("sheet").scrollTop = 0;
   if (pickerAnchor) {
@@ -484,13 +509,23 @@ function showSheet(view, index) {
     placePicker();
     $("sheetBody").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
   }
+  motion.openSheet($("sheet"), view === "settings" ? $("settingsPanel") : $("sheetBody"));
 }
 function setTab() {
+  const buttons = all(".nav-btn");
+  const from = buttons.find(button => button.hasAttribute("aria-current"));
+  const to = buttons.find(button => button.getAttribute("aria-controls") === "tab-" + tab);
+  if (from !== to) {
+    const direction = Math.sign(buttons.indexOf(to) - buttons.indexOf(from));
+    motion.glide(to.parentElement, from.querySelector(".ico"), to.querySelector(".ico"));
+    const previous = document.querySelector(".screen.active");
+    const next = $("tab-" + tab);
+    if ($("detail").hidden) motion.switchPage(previous, next, direction);
+    else motion.reveal(next, direction * 13, 0);
+    from.removeAttribute("aria-current");
+    to.setAttribute("aria-current", "page");
+  }
   all(".screen").forEach(section => section.classList.toggle("active", section.id === "tab-" + tab));
-  all(".nav-btn").forEach(button => {
-    if (button.getAttribute("aria-controls") === "tab-" + tab) button.setAttribute("aria-current", "page");
-    else button.removeAttribute("aria-current");
-  });
   $("toast").classList.remove("show");
 }
 function switchTab(btn) {
@@ -505,13 +540,13 @@ function switchTab(btn) {
 function renderRoute() {
   const state = history.state || {view:"root"};
   if ($("sheet").open) {
-    $("sheet").close();
+    motion.closeSheet($("sheet"), $("settingsPanel").hidden ? $("sheetBody") : $("settingsPanel"));
     if (pickerAnchor) {
       pickerAnchor.setAttribute("aria-expanded", "false");
       pickerAnchor = null;
-      $("sheet").style.removeProperty("top");
     }
-    document.body.classList.remove("modal-open");
+    document.body.classList.remove("modal-open","picking");
+    $("settingsButton").setAttribute("aria-expanded", "false");
     if (sheetReturnFocus && sheetReturnFocus.isConnected) sheetReturnFocus.focus({preventScroll:true});
   }
   if (state.view !== "root" && state.view !== "panel") {
@@ -524,9 +559,15 @@ function renderRoute() {
   setTab();
   $("masthead").hidden = $("dashboard").hidden = detail;
   $("detail").hidden = !detail;
-  if (detail) renderPanel();
+  if (detail && (changed || $("panelName").textContent !== panelId(panelIndex))) {
+    renderPanel();
+    motion.reveal($("detail"), 0, changed ? 18 : 7);
+  }
   else if (changed) renderOverview();
-  if (changed) window.scrollTo(0,!detail && tab === "overview" ? dashboardScroll : 0);
+  if (changed) {
+    window.scrollTo(0,!detail && tab === "overview" ? dashboardScroll : 0);
+    if (!detail && tab === "overview") motion.reveal($("dashboard"), 0, -12);
+  }
 }
 function navigate(view,index) {
   history.pushState({view,index}, "", "#" + view);
@@ -535,12 +576,19 @@ function navigate(view,index) {
 $("sheetBody").onclick = event => {
   const button = event.target.closest("button");
   if (!button) return;
+  if (pickerAnchor) {
+    const old = $("sheetBody").querySelector('[aria-pressed="true"]');
+    motion.glide($("sheetBody"), old, button, true);
+    old.setAttribute("aria-pressed", "false");
+    button.setAttribute("aria-pressed", "true");
+  }
   if (button.hasAttribute("data-site")) selectSite(Number(button.dataset.site));
-  if (button.hasAttribute("data-period")) {
+  if (button.hasAttribute("data-period") && period() !== button.dataset.period) {
     $("range").value = button.dataset.period;
     renderOverview();
+    ["produced","ticks","metrics","panels"].forEach(id => motion.reveal($(id)));
   }
-  if (button.hasAttribute("data-choose")) {
+  if (button.hasAttribute("data-choose") && panelIndex !== Number(button.dataset.choose)) {
     panelIndex = Number(button.dataset.choose);
     deviceIndex = 0;
   }
